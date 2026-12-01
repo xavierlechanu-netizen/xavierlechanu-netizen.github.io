@@ -5,7 +5,7 @@
  *   - l'itinéraire (tracé + consignes) est gardé dans le téléphone (localStorage) ;
  *   - les tuiles du Plan IGN le long du tracé sont téléchargées une fois dans le cache « mon50cc-tuiles »,
  *     que le service worker (public/sw.js) sert ensuite sans réseau.
- * Seul le dernier itinéraire est gardé : le cache est vidé à chaque nouveau calcul (place limitée).
+ * Un recalcul ne retélécharge que les tuiles qui manquent ; tout est effacé à l'arrivée ou à « Arrêter ».
  * Sans réseau, aucun recalcul n'est possible : il faut rejoindre le tracé enregistré.
  *
  * Plan IGN (Géoplateforme) : Licence Ouverte Etalab, sans clé. On télécharge peu (plafond MAX_TILES,
@@ -15,8 +15,8 @@ import { IGN_TILES, readLatLng, distanceMeters } from "./map-engine.js";
 
 export const TILE_CACHE = "mon50cc-tuiles";
 export const ROUTE_KEY = "mon50cc_offline_route";
-export const ZOOMS = [13, 14, 15, 16];
-export const MAX_TILES = 2500;
+export const ZOOMS = [13, 14, 15]; // zoom 16 retiré : plus de la moitié du poids (tuile PNG ~65 Ko)
+export const MAX_TILES = 600; // ~40 Mo de forfait au plus ; au-delà, seuls les zooms larges sont gardés
 export const MAX_AGE_MS = 12 * 3600 * 1000;
 
 /** Tuile {z,x,y} (projection Web Mercator, grille PM de l'IGN) qui contient le point. */
@@ -91,7 +91,6 @@ export function loadSavedRoute(storage = globalThis.localStorage) {
 
 async function fetchTiles(tiles) {
   if (!globalThis.caches) return 0;
-  await caches.delete(TILE_CACHE);
   const cache = await caches.open(TILE_CACHE);
   let ok = 0;
   let next = 0;
@@ -99,6 +98,7 @@ async function fetchTiles(tiles) {
     while (next < tiles.length) {
       const url = tileUrl(tiles[next++]);
       try {
+        if (await cache.match(url)) continue; // recalcul en route : seules les tuiles nouvelles (forfait data)
         const res = await fetch(url, { mode: "cors" });
         if (res.ok) {
           await cache.put(url, res);
@@ -143,8 +143,10 @@ function cacheAppItself() {
   urls.forEach((u) => fetch(u).catch(() => {}));
 }
 
+/** Arrivée ou « Arrêter » : itinéraire et tuiles effacés (place limitée sur le téléphone). */
 export function clearSavedRoute() {
   saving++;
+  globalThis.caches?.delete(TILE_CACHE).catch(() => {});
   try {
     globalThis.localStorage?.removeItem(ROUTE_KEY);
   } catch {

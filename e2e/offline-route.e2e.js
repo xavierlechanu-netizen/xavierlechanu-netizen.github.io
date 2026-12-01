@@ -49,7 +49,25 @@ test("sans réseau : l'appli rouvre, la carte du trajet s'affiche et le guidage 
     before = now;
     now = await tileCount(page);
   }
-  console.log(`Tuiles gardées : ${now}`);
+  const mo = await page.evaluate(async () => {
+    const c = await caches.open("mon50cc-tuiles");
+    let size = 0;
+    for (const r of await c.keys()) size += (await (await c.match(r)).blob()).size;
+    return (size / 1e6).toFixed(1);
+  });
+  console.log(`Tuiles gardées : ${now} (${mo} Mo de données mobiles)`);
+
+  // Recalcul en route avec réseau : aucune tuile retéléchargée (forfait data)
+  const fetched = [];
+  page.on("request", (r) => r.url().includes("REQUEST=GetTile") && fetched.push(r.url()));
+  await page.evaluate(async (dest) => {
+    await window.calculateRouteSansAutoroute({ lat: 50.6292, lng: 3.0573 }, dest);
+    await new Promise((r) => setTimeout(r, 9000));
+  }, ROUBAIX);
+  const notVisible = fetched.length; // tuiles demandées : celles de l'écran seulement, pas tout le trajet
+  console.log(`Recalcul : ${notVisible} tuiles demandées`);
+  expect(notVisible).toBeLessThan(60);
+  expect(await tileCount(page)).toBe(now);
   expect(now).toBeGreaterThan(50);
 
   // 2. Réseau coupé, appli fermée puis rouverte
@@ -84,4 +102,5 @@ test("sans réseau : l'appli rouvre, la carte du trajet s'affiche et le guidage 
   // 4. Arrêt : plus rien de gardé
   await page.evaluate(() => window.cancelRoute());
   expect(await page.evaluate(() => localStorage.getItem("mon50cc_offline_route"))).toBeNull();
+  await expect.poll(() => tileCount(page)).toBe(0); // tuiles effacées aussi
 });

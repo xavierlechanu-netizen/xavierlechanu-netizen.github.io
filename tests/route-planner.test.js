@@ -251,11 +251,15 @@ describe("Calcul et affichage de l'itinéraire", () => {
       await R.calculateRouteSansAutoroute(LILLE, ROUBAIX); // en ligne : itinéraire gardé
       expect(localStorage.getItem("mon50cc_offline_route")).toContain("12345");
 
-      online.mockReturnValue(false);
+      // Réseau sans données : le téléphone se dit en ligne, mais le calcul échoue
       respond = () => [null, "ERROR"];
+      const weak = await R.calculateRouteSansAutoroute(LILLE, ROUBAIX);
+      expect(weak.leg.distanceMeters).toBe(12345);
+      expect(R.speak).toHaveBeenCalledWith("Pas de réseau. J'utilise l'itinéraire enregistré.");
+
+      online.mockReturnValue(false);
       const again = await R.calculateRouteSansAutoroute(LILLE, ROUBAIX);
       expect(again.leg.distanceMeters).toBe(12345);
-      expect(R.speak).toHaveBeenCalledWith("Pas de réseau. J'utilise l'itinéraire enregistré.");
 
       expect(await R.calculateRouteSansAutoroute(LILLE, LILLE)).toBeNull(); // autre destination : rien
       R.speak.mockClear();

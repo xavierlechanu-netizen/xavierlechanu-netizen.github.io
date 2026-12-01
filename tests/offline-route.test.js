@@ -32,7 +32,7 @@ describe("offline-route : itinéraire et tuiles gardés pour rouler sans réseau
 
   test("tilesForPath abandonne les zooms fins au-delà du plafond", () => {
     const path = [{ lat: 45.37, lng: 4.2 }, { lat: 48.85, lng: 2.35 }]; // ~ 450 km
-    const tiles = tilesForPath(path, { max: 2500 });
+    const tiles = tilesForPath(path, { zooms: [13, 14, 15, 16], max: 2500 });
     expect(tiles.length).toBeLessThanOrEqual(2500);
     expect(tiles.some((t) => t.z === 13)).toBe(true);
     expect(tiles.some((t) => t.z === 16)).toBe(false);

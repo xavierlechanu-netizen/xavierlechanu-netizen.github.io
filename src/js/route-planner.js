@@ -358,13 +358,14 @@ export async function calculateRouteSansAutoroute(start, end, { reroute = false 
   if (ticket !== routeTicket) return null; // annulé ou remplacé pendant le calcul
 
   // Pas de repli OSRM : le serveur public ne sait pas exclure les autoroutes, interdites aux 50 cc.
-  // Sans réseau : l'itinéraire gardé vers la même destination (offline-route.js), jamais de recalcul
-  const offline = !route && globalThis.navigator?.onLine === false;
-  if (offline && reroute) {
+  // Calcul impossible (pas de réseau, ou réseau sans données : navigator.onLine reste alors à true) :
+  // l'itinéraire gardé vers la même destination (offline-route.js). Jamais pour un recalcul.
+  const failed = !route;
+  if (failed && reroute && globalThis.navigator?.onLine === false) {
     speak("Pas de réseau. Rejoignez le tracé affiché.");
     return null;
   }
-  if (offline) {
+  if (failed && !reroute) {
     const saved = loadSavedRoute();
     if (saved && distanceMeters(saved.destination, destination) < 300) {
       route = { path: saved.path, leg: saved.leg };
@@ -375,7 +376,7 @@ export async function calculateRouteSansAutoroute(start, end, { reroute = false 
     speak("Impossible de calculer l'itinéraire pour le moment. Vérifiez votre connexion.");
     return null;
   }
-  if (!offline) saveRouteOffline(route, destination);
+  if (!failed) saveRouteOffline(route, destination);
 
   try {
     clearRouteLayers(); // recalcul : l'ancien tracé restait affiché jusqu'ici
