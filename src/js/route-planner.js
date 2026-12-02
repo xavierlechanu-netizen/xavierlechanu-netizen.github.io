@@ -157,7 +157,7 @@ export function ferrySteps(steps) {
 
 /** Heure d'arrivée « 14:35 ». */
 export function arrivalTimeText(durationSec, now = Date.now()) {
-  return new Date(now + (Number(durationSec) || 0) * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return new Date(now + (Number(durationSec) || 0) * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); // 24 h même sur un téléphone en anglais
 }
 
 /** « 14:35 J+1 » à l'écran, « 14:35 le lendemain » à la voix, si l'arrivée tombe après minuit. */
