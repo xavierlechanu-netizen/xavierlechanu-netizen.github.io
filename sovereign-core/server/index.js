@@ -1402,6 +1402,7 @@ function createSovereignApp(options = {}) {
                 const fields = [];
                 if (body.username !== undefined || body.email !== undefined) {
                     // Changer d'identifiant demande le mot de passe actuel (un jeton volé ne suffit pas)
+                    if (isRateLimited(`password-check:${user.uid}`)) return rejectTooManyAttempts(res);
                     const current = String(body.currentPassword || "");
                     if (!current || current.length > PASSWORD_MAX_LENGTH || !verifyPassword(current, user.passwordHash)) {
                         await audit({ action: AUDIT_ACTIONS.RGPD_RECTIFY, outcome: "denied", actorUid: user.uid, actorRole: user.role,
