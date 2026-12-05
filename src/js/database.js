@@ -1,6 +1,8 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
 import { pointsSouverains, signalerAuServeur, dangersAutour } from './points.js';
+// Sans cet import, les dangers des autres pilotes n'étaient jamais dessinés sur la carte (audit du 05/12/2026)
+import { loadHazards } from './hazard-reports.js';
 
 /**
  * DATABASE MANAGER - mon50ccetmoi
