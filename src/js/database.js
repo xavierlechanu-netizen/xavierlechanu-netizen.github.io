@@ -1,7 +1,6 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
 import { pointsSouverains, signalerAuServeur, dangersAutour } from './points.js';
-// Sans cet import, les dangers des autres pilotes n'étaient jamais dessinés sur la carte (audit du 05/12/2026)
 import { loadHazards } from './hazard-reports.js';
 
 /**
@@ -51,7 +50,7 @@ function syncHazards() {
       const list = await dangersAutour(pos.lat, pos.lng, 25);
       if (!list) return; // serveur muet : on garde les dangers déjà connus
       secureSetItem("hazards", JSON.stringify(list));
-      if (typeof loadHazards === "function") loadHazards();
+      loadHazards();
     };
     setInterval(refresh, 60000);
     setTimeout(refresh, 3000); // laisse le GPS donner une première position
@@ -77,7 +76,7 @@ function syncHazards() {
     });
 
     secureSetItem("hazards", JSON.stringify(hazards));
-    if (typeof loadHazards === "function") loadHazards();
+    loadHazards();
   };
 
   db.collection("hazards")

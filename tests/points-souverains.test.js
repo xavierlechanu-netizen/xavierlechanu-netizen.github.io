@@ -147,7 +147,7 @@ describe("Points par le serveur du VPS", () => {
     expect(await chloe.voterDanger(hazardId, "resolve")).toEqual({ votes: -1, active: true });
     expect(await alice.voterDanger(hazardId, "resolve")).toEqual({ votes: -3, active: false }); // change d'avis
     expect((await bruno.dangersAutour({ lat: 44.2, lng: 4.1, radiusKm: 1 })).map((h) => h.id)).not.toContain(hazardId);
-    // Une confirmation le fait revenir (attaque simulée du 05/12/2026 : il ne revenait plus jamais)
+    // Une confirmation le fait revenir
     expect(await bruno.voterDanger(hazardId, "confirm")).toEqual({ votes: -1, active: true });
     expect(await bruno.voterDanger(hazardId, "peut-être").catch((e) => e.status)).toBe(400);
   });

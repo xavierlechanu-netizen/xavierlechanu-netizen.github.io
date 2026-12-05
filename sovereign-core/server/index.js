@@ -74,8 +74,8 @@ const SOS_DEFAULT_DAILY_SMS_BUDGET = 300;
 // Comptes de moins de 24 h : 10 % du budget au plus, pour que des comptes créés en série ne privent
 // pas les vrais SOS.
 const SOS_NEW_ACCOUNT_BUDGET_SHARE = 0.1;
-// Réserve (attaque simulée du 05/12/2026 : 34 comptes de plus de 24 h vidaient le budget) : le dernier
-// tiers ne sert qu'à la première alerte du jour d'un compte de plus de 7 jours, le cas d'une vraie chute.
+// Réserve : le dernier tiers ne sert qu'à la première alerte du jour d'un compte de plus de 7 jours,
+// le cas d'une vraie chute, même quand des comptes en série ont vidé le reste.
 // shortcut: des comptes préparés plus de 7 jours à l'avance y entrent encore, vérifier les numéros si cela arrive.
 const SOS_RESERVE_SHARE = 1 / 3;
 // Compte de plus de 7 jours : réserve SOS ci-dessus, et seul à pouvoir dire qu'un danger a disparu
@@ -881,7 +881,7 @@ function createSovereignApp(options = {}) {
                 res.end(JSON.stringify({ error: "Vote invalide (confirm ou resolve)." }));
                 return;
             }
-            // Un danger masqué ne se voit plus sur la carte : 2 comptes tout neufs effaçaient un accident (attaque simulée du 05/12/2026)
+            // Un danger masqué ne se voit plus sur la carte : un compte tout neuf ne doit pas pouvoir l'effacer
             if (vote === -1 && !(Date.now() - Date.parse(voter.createdAt) >= TRUSTED_ACCOUNT_MS)) {
                 res.statusCode = 403;
                 res.end(JSON.stringify({ error: "Compte de moins de 7 jours : vous pouvez confirmer un danger, pas le dire disparu." }));

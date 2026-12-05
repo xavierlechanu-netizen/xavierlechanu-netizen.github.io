@@ -84,7 +84,7 @@ function createLive({ now = Date.now, randomInt = require("crypto").randomInt } 
             return true;
         },
 
-        /** Nouveau groupe : rend son code à 6 caractères (4 se devinaient en quelques heures : attaque simulée du 05/12/2026). */
+        /** Nouveau groupe : rend son code à 6 caractères (4 se devinaient trop vite). */
         createGroup() {
             purge();
             let code;

@@ -418,11 +418,11 @@ describe("Serveur souverain sur PostgreSQL", () => {
     const authB = { Authorization: `Bearer ${signSovereignJwt({ uid: b.uid, role: "user", username: "DangerPG2" })}` };
     const vote = (v, h) => call(app, "POST", `/api/v1/hazards/${animal.body.hazardId}/vote`, { vote: v }, h);
     expect((await vote("confirm", auth)).body).toEqual({ votes: 1, active: true });
-    expect((await vote("resolve", authNeuf)).status).toBe(403); // compte tout neuf (attaque simulée du 05/12/2026)
+    expect((await vote("resolve", authNeuf)).status).toBe(403); // compte tout neuf
     expect((await vote("resolve", authB)).body).toEqual({ votes: 0, active: true });
     expect((await vote("resolve", authB)).body).toEqual({ votes: 0, active: true });
     expect((await vote("resolve", auth)).body).toEqual({ votes: -2, active: false });
-    // Une confirmation le fait revenir (attaque simulée du 05/12/2026 : 2 faux comptes l'effaçaient pour de bon)
+    // Une confirmation le fait revenir
     expect((await vote("confirm", auth)).body).toEqual({ votes: 0, active: true });
     expect((await vote("resolve", auth)).body).toEqual({ votes: -2, active: false });
     const here = await call(app, "GET", "/api/v1/hazards?lat=47.1&lng=2.1&radiusKm=1", null, auth);

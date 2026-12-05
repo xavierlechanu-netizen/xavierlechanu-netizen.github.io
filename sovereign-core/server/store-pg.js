@@ -624,7 +624,7 @@ function createPgStore({ connectionString, pool } = {}) {
             const client = await db.connect();
             try {
                 await client.query("BEGIN");
-                // Danger masqué compris : une confirmation doit pouvoir le faire revenir (2 faux comptes ne l'effacent plus pour de bon)
+                // Danger masqué compris : une confirmation doit pouvoir le faire revenir
                 const { rows: [h] } = await client.query("SELECT 1 FROM hazards WHERE hazard_id = $1 FOR UPDATE", [hazardId]);
                 if (!h) {
                     await client.query("ROLLBACK");

@@ -410,7 +410,7 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
             return { hazardId: h.hazardId, type, appType, lat, lng, description, createdAt: h.createdAt };
         },
         async voteHazard({ hazardId, uid, vote }) {
-            // Danger masqué compris : une confirmation doit pouvoir le faire revenir (2 faux comptes ne l'effacent plus pour de bon)
+            // Danger masqué compris : une confirmation doit pouvoir le faire revenir
             const h = hazards.find((x) => x.hazardId === hazardId);
             if (!h) return null;
             hazardVotes.set(`${hazardId}|${uid}`, vote);

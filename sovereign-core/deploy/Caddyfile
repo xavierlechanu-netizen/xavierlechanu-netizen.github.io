@@ -12,8 +12,7 @@
 	encode zstd gzip
 
 	# Limite la taille des requêtes : 5 Mo pour les trames de la Boîte Noire, 64 Ko partout ailleurs.
-	# L'API lit tout le corps avant de vérifier quoi que ce soit : 5 Mo sans compte la ralentissaient
-	# (attaque simulée du 05/12/2026).
+	# L'API lit tout le corps avant de vérifier le compte.
 	@trames path /api/v1/telemetry/upload
 	request_body @trames {
 		max_size 5MB
