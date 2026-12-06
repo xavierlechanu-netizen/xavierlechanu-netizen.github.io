@@ -170,6 +170,31 @@ services:
     networks:
       - frontend
 
+  # Recherche d'adresse hors de France : un Photon par pays (Belgique, Luxembourg, Suisse), index installés par
+  # deploy/photon-index.sh dans /srv/mon50cc/photon/<pays>. Aucun port publié : Caddy ne transmet que
+  # GET /photon/<pays>/api et /photon/<pays>/reverse. Environ 450 Mo chacun en marche.
+  photon-be: &photon
+    logging: *journaux
+    build:
+      context: ..
+      dockerfile: sovereign-core/photon/Dockerfile
+    restart: unless-stopped
+    mem_limit: 1024m
+    memswap_limit: 1024m
+    cpus: 1
+    volumes:
+      - ${PHOTON_DIR:-/srv/mon50cc/photon}/be:/photon
+    networks:
+      - frontend
+  photon-lu:
+    <<: *photon
+    volumes:
+      - ${PHOTON_DIR:-/srv/mon50cc/photon}/lu:/photon
+  photon-ch:
+    <<: *photon
+    volumes:
+      - ${PHOTON_DIR:-/srv/mon50cc/photon}/ch:/photon
+
   caddy:
     logging: *journaux
     image: caddy:2.8-alpine
@@ -188,6 +213,8 @@ services:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       # Fichiers du site, publiés par deploy/publish-site.sh (hors du dépôt git)
       - ${SITE_ROOT:-/srv/mon50cc/site}:/srv/site:ro
+      # Tuiles de carte hors de France (PMTiles), faites par deploy/tuiles-belgique.sh
+      - ${TUILES_DIR:-/srv/mon50cc/tuiles}:/srv/tuiles:ro
       - caddy_data:/data
       - caddy_config:/config
     networks:
