@@ -462,7 +462,8 @@ export async function computeValhallaRoute(o, d, { valhallaUrl, timeoutMs = 2000
 }
 
 /**
- * Itinéraire. Hors de France (opts.valhallaUrl) : Valhalla seul. En 50 cc/VSP, d'abord le trajet le plus sûr (BRouter, si opts.brouterUrl), sinon l'IGN.
+ * Itinéraire. En 50 cc/VSP, d'abord le trajet le plus sûr (BRouter, si opts.brouterUrl : cartes de France, Belgique, Luxembourg, Suisse).
+ * Sinon, en France l'IGN ; hors de France (opts.valhallaUrl) le Valhalla du pays, sans autre repli.
  * Hors piéton, autoroutes et voies rapides sont toujours interdites, sans option pour les rouvrir ;
  * un tronçon interdit dans la réponse IGN fait refuser tout l'itinéraire.
  * @returns {Promise<{distanceMeters:number, durationSec:number, path:{lat,lng}[], steps:object[]}>}
@@ -472,8 +473,15 @@ export async function computeRoute(origin, destination, opts = {}, fetchFn = glo
   const d = readLatLng(destination);
   if (!o || !d) throw new Error("Départ ou arrivée invalide");
   const mode = opts.mode || "DRIVING";
+  if (mode === "DRIVING" && opts.brouterUrl) {
+    try {
+      return await computeSafeRoute(o, d, opts, fetchFn);
+    } catch (e) {
+      console.warn("[Carte] Itinéraire sécurité indisponible, repli :", e.message);
+    }
+  }
   if (mode === "DRIVING" && opts.valhallaUrl && !(enFrance(o) && enFrance(d))) {
-    // Hors de France : le Valhalla du pays, seul. Un trajet qui passe une frontière n'est servi par aucun de nos moteurs.
+    // Hors de France, BRouter ayant échoué : le Valhalla du pays, seul (l'IGN ne couvre pas, aucun serveur public ne sait exclure les autoroutes).
     const dArrivee = paysCandidats(d);
     const communs = paysCandidats(o).filter((x) => dArrivee.includes(x));
     if (!communs.length) throw new Error("Aucun itinéraire : hors de France, seuls les trajets dans un même pays (Belgique, Luxembourg, Suisse) sont possibles");
@@ -484,13 +492,6 @@ export async function computeRoute(origin, destination, opts = {}, fetchFn = glo
       } catch (e) { derniere = e; }
     }
     throw derniere;
-  }
-  if (mode === "DRIVING" && opts.brouterUrl) {
-    try {
-      return await computeSafeRoute(o, d, opts, fetchFn);
-    } catch (e) {
-      console.warn("[Carte] Itinéraire sécurité indisponible, repli sur l'IGN :", e.message);
-    }
   }
   const params = new URLSearchParams({
     resource: "bdtopo-pgr",

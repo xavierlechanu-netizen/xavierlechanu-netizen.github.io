@@ -252,9 +252,25 @@ describe("Services IGN (réseau simulé)", () => {
       for (const p of [bruxelles, { lat: 46.2, lng: 6.15 }, { lat: 49.61, lng: 6.13 }, { lat: 46.95, lng: 7.45 }]) expect(E.enFrance(p)).toBe(false);
     });
 
+    test("hors de France avec BRouter : BRouter d'abord (profil sécurité, cartes BE/LU/CH) ; s'il échoue, Valhalla du pays", async () => {
+      const coords = [[4.3525, 50.8467, 20], [4.4025, 51.2194, 20]];
+      const brouter = { features: [{ geometry: { coordinates: coords }, properties: { "track-length": "57000", voicehints: [] } }] };
+      const opts = { brouterUrl: "https://api.test/brouter", valhallaUrl: "https://api.test" };
+      const bon = fakeFetch(brouter);
+      const r = await E.computeRoute(bruxelles, anvers, opts, bon);
+      expect(bon.calls).toHaveLength(1);
+      expect(bon.calls[0].url).toContain("/brouter?");
+      expect(r.engine).toBe("brouter");
+      const calls = [];
+      const f = async (url) => { calls.push(String(url)); return String(url).includes("/brouter") ? { ok: false, status: 400, json: async () => ({}) } : { ok: true, status: 200, json: async () => valhalla }; };
+      const v = await E.computeRoute(bruxelles, anvers, opts, f);
+      expect(v.engine).toBe("valhalla");
+      expect(calls.some((c) => c.includes("data.geopf.fr"))).toBe(false); // jamais l'IGN hors de France
+    });
+
     test("trajet belge : Valhalla en scooter 45 km/h, aucun appel IGN", async () => {
       const f = fakeFetch(valhalla);
-      const r = await E.computeRoute(bruxelles, anvers, { valhallaUrl: "https://api.test", brouterUrl: "https://api.test/brouter" }, f);
+      const r = await E.computeRoute(bruxelles, anvers, { valhallaUrl: "https://api.test" }, f);
       expect(f.calls).toHaveLength(1);
       const u = f.calls[0].url;
       expect(u).toMatch(/^https:\/\/api\.test\/valhalla\/be\/route\?json=/);
