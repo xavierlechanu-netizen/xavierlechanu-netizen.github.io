@@ -21,7 +21,7 @@
 
 const REPLY_LATER = "Je n'ai pas la réponse pour l'instant. Réessayez un peu plus tard.";
 // Mistral est coupé chaque nuit de 0 h à 4 h UTC (cron /etc/cron.d/mon50cc-nuit, deploy/install.sh).
-const REPLY_NIGHT = "Je ne suis pas disponible à cette heure (de 1 h à 5 h du matin). Réessayez ce matin.";
+const REPLY_NIGHT = "Je ne suis pas disponible à cette heure (de 1 h à 5 h du matin), pour votre sécurité : reposez-vous. Réessayez ce matin.";
 const REPLY_EMERGENCY = "Urgence détectée. Annulez l'alerte SOS si tout va bien. " +
     "En cas de blessure ou de danger, appelez le 112.";
 const REPLY_LAW_UNKNOWN = "Je ne réponds aux questions de loi qu'avec les textes officiels (Légifrance), " +
