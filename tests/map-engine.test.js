@@ -325,6 +325,29 @@ describe("Services IGN (réseau simulé)", () => {
       expect(r).toHaveLength(1);
     });
 
+    test("Arlon (Belgique, dans le rectangle du Luxembourg) : si le Luxembourg n'a pas de route, la Belgique prend le relais", async () => {
+      const f = async (url) => (String(url).includes("/valhalla/lu/")
+        ? { ok: false, status: 400, json: async () => ({}) }
+        : { ok: true, status: 200, json: async () => ({ trip: { summary: { length: 1 }, legs: [{ shape: "????", maneuvers: [] }] } }) });
+      const r = await E.computeRoute({ lat: 49.68, lng: 5.81 }, { lat: 50.0, lng: 5.72 }, { valhallaUrl: "https://api.test" }, f);
+      expect(r.engine).toBe("valhalla");
+    });
+
+    test("depuis la France : adresse introuvable à l'IGN ou score faible → on interroge les Photon des trois pays", async () => {
+      for (const ign of [{ features: [] }, { features: [{ geometry: { coordinates: [2, 48] }, properties: { label: "Rue Neuve, Paris", score: 0.3 } }] }]) {
+        const calls = [];
+        const f = async (url) => { calls.push(String(url)); return { ok: true, status: 200, json: async () => (String(url).includes("geopf") ? ign : photon) }; };
+        const r = await E.geocodeAddress("rue neuve bruxelles", { photonUrl: "https://api.test", near: { lat: 45.37, lng: 4.2 } }, f);
+        expect(calls.filter((c) => c.includes("/photon/")).sort().map((c) => c.split("/")[4])).toEqual(["be", "ch", "lu"]);
+        expect(r.some((p) => p.placeId === "42")).toBe(true);
+      }
+      // Bonne réponse IGN : Photon n'est pas dérangé
+      const calls = [];
+      const f = async (url) => { calls.push(String(url)); return { ok: true, status: 200, json: async () => ({ features: [{ geometry: { coordinates: [4.2, 45.37] }, properties: { label: "Rue de la Paix, Aurec", score: 0.95 } }] }) }; };
+      await E.geocodeAddress("rue de la paix aurec", { photonUrl: "https://api.test" }, f);
+      expect(calls).toHaveLength(1);
+    });
+
     test("en France ou sans photonUrl : l'IGN comme avant", async () => {
       for (const o of [{ photonUrl: "https://api.test", near: { lat: 45.37, lng: 4.2 } }, { near: bxl }, { photonUrl: "https://api.test", near: { lat: 48.85, lng: 2.35 } }]) {
         const f = fakeFetch({ features: [] });
