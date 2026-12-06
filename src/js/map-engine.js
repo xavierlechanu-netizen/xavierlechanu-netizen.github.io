@@ -352,9 +352,9 @@ export function enFrance(p) {
 // photon : chemin Caddy du Photon de ce pays (un Photon par pays, null tant que son index n'est pas en ligne).
 // shortcut: rectangles (le Luxembourg passe avant la Belgique qui le recouvre), la Belgique recouvre un peu la France, le Luxembourg l'Allemagne ; sans conséquence pour choisir un fond de carte.
 export const PAYS_SERVIS = [
-  { code: "lu", nom: "Luxembourg", bbox: [49.4, 5.7, 50.2, 6.55], tuiles: "luxembourg.pmtiles", photon: "photon/lu" },
-  { code: "be", nom: "Belgique", bbox: [49.45, 2.5, 51.55, 6.45], tuiles: "belgique.pmtiles", photon: "photon/be" },
-  { code: "ch", nom: "Suisse", bbox: [45.8, 5.9, 47.9, 10.5], tuiles: "suisse.pmtiles", photon: "photon/ch" },
+  { code: "lu", nom: "Luxembourg", bbox: [49.4, 5.7, 50.2, 6.55], tuiles: "luxembourg.pmtiles", photon: "photon/lu", valhalla: "valhalla/lu" },
+  { code: "be", nom: "Belgique", bbox: [49.45, 2.5, 51.55, 6.45], tuiles: "belgique.pmtiles", photon: "photon/be", valhalla: "valhalla/be" },
+  { code: "ch", nom: "Suisse", bbox: [45.8, 5.9, 47.9, 10.5], tuiles: "suisse.pmtiles", photon: "photon/ch", valhalla: "valhalla/ch" },
 ];
 
 /** Pays servi par nos serveurs où se trouve ce point (hors de France), sinon null. */
@@ -452,9 +452,10 @@ export async function computeRoute(origin, destination, opts = {}, fetchFn = glo
   if (!o || !d) throw new Error("Départ ou arrivée invalide");
   const mode = opts.mode || "DRIVING";
   if (mode === "DRIVING" && opts.valhallaUrl && !(enFrance(o) && enFrance(d))) {
-    // Hors de France : Valhalla seul. Un trajet qui passe la frontière n'est servi par aucun de nos moteurs.
-    if (enFrance(o) || enFrance(d)) throw new Error("Aucun itinéraire : trajet à cheval sur la frontière, pas encore possible");
-    return computeValhallaRoute(o, d, opts, fetchFn);
+    // Hors de France : le Valhalla du pays, seul. Un trajet qui passe une frontière n'est servi par aucun de nos moteurs.
+    const pays = paysServi(o);
+    if (!pays || paysServi(d) !== pays) throw new Error("Aucun itinéraire : hors de France, seuls les trajets dans un même pays (Belgique, Luxembourg, Suisse) sont possibles");
+    return computeValhallaRoute(o, d, { ...opts, valhallaUrl: `${opts.valhallaUrl}/${pays.valhalla}/route` }, fetchFn);
   }
   if (mode === "DRIVING" && opts.brouterUrl) {
     try {

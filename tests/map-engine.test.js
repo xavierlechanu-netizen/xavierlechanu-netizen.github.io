@@ -254,10 +254,10 @@ describe("Services IGN (réseau simulé)", () => {
 
     test("trajet belge : Valhalla en scooter 45 km/h, aucun appel IGN", async () => {
       const f = fakeFetch(valhalla);
-      const r = await E.computeRoute(bruxelles, anvers, { valhallaUrl: "https://api.test/valhalla/route", brouterUrl: "https://api.test/brouter" }, f);
+      const r = await E.computeRoute(bruxelles, anvers, { valhallaUrl: "https://api.test", brouterUrl: "https://api.test/brouter" }, f);
       expect(f.calls).toHaveLength(1);
       const u = f.calls[0].url;
-      expect(u).toMatch(/^https:\/\/api\.test\/valhalla\/route\?json=/);
+      expect(u).toMatch(/^https:\/\/api\.test\/valhalla\/be\/route\?json=/);
       const req = JSON.parse(decodeURIComponent(u.split("json=")[1]));
       expect(req.costing).toBe("motor_scooter"); // jamais « auto » : il roule sur autoroute
       expect(req.costing_options.motor_scooter.top_speed).toBe(45);
@@ -271,16 +271,24 @@ describe("Services IGN (réseau simulé)", () => {
     test("Valhalla en panne : erreur, jamais de repli (l'IGN ne couvre pas, un serveur public ne sait pas exclure les autoroutes)", async () => {
       const calls = [];
       const f = async (url) => { calls.push(String(url)); return { ok: false, status: 503, json: async () => ({}) }; };
-      await expect(E.computeRoute(bruxelles, anvers, { valhallaUrl: "https://api.test/valhalla/route" }, f)).rejects.toThrow(/Valhalla HTTP 503/);
+      await expect(E.computeRoute(bruxelles, anvers, { valhallaUrl: "https://api.test" }, f)).rejects.toThrow(/Valhalla HTTP 503/);
       expect(calls).toHaveLength(1);
+    });
+
+    test("chaque pays a son Valhalla ; d'un pays à l'autre : refusé", async () => {
+      const f = fakeFetch(valhalla);
+      await E.computeRoute({ lat: 46.2, lng: 6.15 }, { lat: 46.95, lng: 7.45 }, { valhallaUrl: "https://api.test" }, f);
+      expect(f.calls[0].url).toContain("api.test/valhalla/ch/route?json=");
+      await expect(E.computeRoute(bruxelles, { lat: 46.2, lng: 6.15 }, { valhallaUrl: "https://api.test" }, f)).rejects.toThrow(/même pays/);
+      expect(f.calls).toHaveLength(1);
     });
 
     test("trajet à cheval sur la frontière : refusé sans appel réseau ; en France rien ne change", async () => {
       const f = fakeFetch(valhalla);
-      await expect(E.computeRoute({ lat: 45.37, lng: 4.2 }, bruxelles, { valhallaUrl: "https://api.test/valhalla/route" }, f)).rejects.toThrow(/Aucun itinéraire/);
+      await expect(E.computeRoute({ lat: 45.37, lng: 4.2 }, bruxelles, { valhallaUrl: "https://api.test" }, f)).rejects.toThrow(/Aucun itinéraire/);
       expect(f.calls).toHaveLength(0);
       const g = fakeFetch({ features: [{ geometry: { coordinates: [[4.2, 45.37, 1], [4.203, 45.371, 1]] }, properties: { "track-length": "320", voicehints: [] } }] });
-      await E.computeRoute({ lat: 45.37, lng: 4.2 }, { lat: 45.371, lng: 4.203 }, { brouterUrl: "https://api.test/brouter", valhallaUrl: "https://api.test/valhalla/route" }, g);
+      await E.computeRoute({ lat: 45.37, lng: 4.2 }, { lat: 45.371, lng: 4.203 }, { brouterUrl: "https://api.test/brouter", valhallaUrl: "https://api.test" }, g);
       expect(g.calls[0].url).toContain("/brouter?");
     });
   });
