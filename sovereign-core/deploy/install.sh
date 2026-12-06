@@ -139,12 +139,13 @@ cat > /etc/cron.d/mon50cc-valhalla <<EOF
 EOF
 chmod 644 /etc/cron.d/mon50cc-valhalla
 
-# Mistral (5 Go de RAM une fois chargé) coupé chaque nuit de 0 h à 4 h UTC (1 h à 5 h en France l'hiver) :
+# Mistral (5 Go de RAM une fois chargé) coupé chaque nuit de 1 h à 5 h, heure de Paris (été comme hiver, CRON_TZ) :
 # la RAM sert aux sauvegardes et aux reconstructions de cartes. Nexus Atlas répond « Réessayez plus tard » ;
 # les urgences (SOS) ne passent jamais par Mistral.
 cat > /etc/cron.d/mon50cc-nuit <<EOF
-0 0 * * * root docker compose -f $CORE_DIR/docker-compose.vps.yml stop nexus-ia >> /var/log/mon50cc-nuit.log 2>&1
-0 4 * * * root docker compose -f $CORE_DIR/docker-compose.vps.yml start nexus-ia >> /var/log/mon50cc-nuit.log 2>&1
+CRON_TZ=Europe/Paris
+0 1 * * * root docker compose -f $CORE_DIR/docker-compose.vps.yml stop nexus-ia >> /var/log/mon50cc-nuit.log 2>&1
+0 5 * * * root docker compose -f $CORE_DIR/docker-compose.vps.yml start nexus-ia >> /var/log/mon50cc-nuit.log 2>&1
 EOF
 chmod 644 /etc/cron.d/mon50cc-nuit
 
