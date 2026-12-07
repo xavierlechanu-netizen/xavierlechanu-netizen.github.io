@@ -120,6 +120,15 @@ describe("Droits des personnes (RGPD) et journal d'audit — serveur souverain",
     expect(await top()).toEqual(visibleBefore);
   });
 
+  test("journal vérifié page par page : une entrée modifiée dans la 2e page se voit", async () => {
+    const entries = [];
+    for (let i = 0; i < 5; i++) entries.push(audit.sealEntry({ action: "auth.login" }, entries.at(-1)));
+    const list = async ({ afterSeq, limit }) => entries.filter((e) => e.seq > afterSeq).slice(0, limit);
+    await expect(audit.verifyAuditLog(list, 2)).resolves.toMatchObject({ valid: true, count: 5, headSeq: 5 });
+    entries[3] = { ...entries[3], outcome: "denied" };
+    await expect(audit.verifyAuditLog(list, 2)).resolves.toMatchObject({ valid: false, brokenAtSeq: 4 });
+  });
+
   test("effacement : un jeton seul ne suffit pas, passé les 10 minutes de l'inscription", async () => {
     const me = await register();
     const now = Date.now();

@@ -375,6 +375,10 @@ describe("Serveur souverain sur PostgreSQL", () => {
       { Authorization: `Bearer ${userJwt}` });
     expect(up.status).toBe(201);
     expect(up.body.ecdsaVerified).toBe(true);
+    const again = await call(app, "POST", "/api/v1/telemetry/upload",
+      { hardwareId: "BB50V1-P05", payloads: frames, isCrashReport: true, impactTimestamp: 1730000101, merkleSeedHex: seed, ecdsaSignature: sig },
+      { Authorization: `Bearer ${userJwt}` });
+    expect(again.body).toMatchObject({ duplicate: true, sessionId: up.body.sessionId });
 
     const { rows } = await pool.query("SELECT * FROM telemetry_sessions WHERE session_id = $1", [up.body.sessionId]);
     expect(rows).toHaveLength(1);
