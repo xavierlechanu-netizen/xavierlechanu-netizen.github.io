@@ -120,6 +120,20 @@ describe("Droits des personnes (RGPD) et journal d'audit — serveur souverain",
     expect(await top()).toEqual(visibleBefore);
   });
 
+  test("effacement : un jeton seul ne suffit pas, passé les 10 minutes de l'inscription", async () => {
+    const me = await register();
+    const now = Date.now();
+    const clock = jest.spyOn(Date, "now").mockReturnValue(now + 11 * 60 * 1000);
+    try {
+      const del = (body) => invoke(app, "DELETE", "/api/v1/rgpd/account", body, bearer(me.token));
+      expect((await del(null)).status).toBe(403);
+      expect((await del({ currentPassword: "faux" })).status).toBe(403);
+      expect((await del({ currentPassword: "MotDePasse2026!" })).status).toBe(200);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   test("effacement : identité et textes libres effacés, ancien jeton refusé, effacement noté", async () => {
     const me = await register();
     await invoke(app, "POST", "/api/v1/hazards", { type: "obstacle", lat: 45.04, lng: 3.88, description: "devant chez Paul Martin" }, bearer(me.token));

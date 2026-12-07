@@ -1501,6 +1501,20 @@ function createSovereignApp(options = {}) {
                 return;
             }
 
+            // Un jeton volé ne suffit pas à effacer un compte. Sans mot de passe seulement dans les 10 minutes
+            // qui suivent l'inscription (annulation d'un pseudo refusé, comptes-core.js)
+            if (!(Date.now() - Date.parse(user.createdAt) < 10 * 60 * 1000)) {
+                if (isRateLimited(`password-check:${user.uid}`)) return rejectTooManyAttempts(res);
+                const current = String(body.currentPassword || "");
+                if (!current || current.length > PASSWORD_MAX_LENGTH || !verifyPassword(current, user.passwordHash)) {
+                    await audit({ action: AUDIT_ACTIONS.RGPD_ERASE, outcome: "denied", actorUid: user.uid, actorRole: user.role,
+                        targetType: "user", targetId: user.uid });
+                    res.statusCode = 403;
+                    res.end(JSON.stringify({ error: "Mot de passe actuel requis pour supprimer le compte." }));
+                    return;
+                }
+            }
+
             await store.anonymizeUser(user.uid);
             await audit({ action: AUDIT_ACTIONS.RGPD_ERASE, actorUid: user.uid, actorRole: user.role, targetType: "user", targetId: user.uid });
             res.statusCode = 200;
