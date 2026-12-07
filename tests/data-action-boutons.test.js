@@ -32,7 +32,7 @@ test("aucun bouton ne dépend d'une expression que le filtre jette", () => {
   for (const file of files) {
     const text = fs.readFileSync(path.join(SRC, file), "utf8");
     for (const [, action] of text.matchAll(/data-(?:enter-)?action="([^"]*)"/g)) {
-      for (const statement of action.replace(/&quot;/g, '"').split(";").map((s) => s.trim().replace(/^ifs*([^)]+)s*/, ""))) {
+      for (const statement of action.replace(/&quot;/g, '"').split(";").map((s) => s.trim().replace(/^if\s*\([^)]+\)\s*/, ""))) {
         if (statement && !runnable(statement)) broken.push(`${file} : ${statement}`);
       }
     }
