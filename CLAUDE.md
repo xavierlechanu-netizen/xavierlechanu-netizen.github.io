@@ -94,6 +94,8 @@ git push repo2 origin/main:refs/heads/main   # Synchronise le dépôt miroir (co
 
 ## 4. Règles d'Or Techniques & Sécurité (À respecter impérativement)
 
+**Avant tout (Xavier, 07/12/2026)** : relire le changement **deux fois** avant tout build, dans une étape à part ; ne **jamais** mettre une information non vérifiée (appli, carnet de Nexus Atlas, documents) : pour chaque phrase publiée, avoir ouvert la source qui la prouve, sinon la retirer.
+
 L'ensemble des règles de sécurité détaillées dans `.agents/AGENTS.md` et `NEXUS_ATLAS_CONTEXT.md` s'appliquent :
 
 1. **Conformité OWASP ASVS v5.0.0 & Anti-XSS** :
