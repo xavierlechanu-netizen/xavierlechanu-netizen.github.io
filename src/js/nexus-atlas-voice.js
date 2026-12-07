@@ -53,13 +53,13 @@ window.NexusAtlasEngine = {
   },
 
   // Une vraie question (« quand vidanger… ? ») va aux réponses de Nexus, pas à une commande.
-  // La météo et les prix restent des commandes.
+  // La météo, les prix, les stations, le guidage et « mes statistiques » restent des commandes.
   processQuery: function (transcript) {
     const result = this.detectIntent(transcript);
     const q = transcript.toLowerCase().trim();
     const question = /^(comment|pourquoi|quand|[àa] quoi|que faire|quel(le)?s?)(?!\p{L})/u.test(q) &&
-      !/météo|quel temps|prix|moins cher/.test(q);
-    if (question && !["EMERGENCY_CALL", "JOKE", "IDENTITY", "DRUGS_WARNING"].includes(result.action)) {
+      !/météo|quel temps|prix|moins cher|station|quels? (est|sont) (mon|mes)/.test(q);
+    if (question && !["EMERGENCY_CALL", "NAVIGATE_TO", "GO_HOME", "JOKE", "IDENTITY", "DRUGS_WARNING"].includes(result.action)) {
       return { action: "UNKNOWN", reply: this.getRandomResponse("error") };
     }
     return result;

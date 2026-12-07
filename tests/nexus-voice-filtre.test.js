@@ -27,4 +27,8 @@ test.each([
   ["où est l'essence la moins chère", "COMPARE_GAS_PRICES"],
   ["diagnostic moteur", "AI_DIAGNOSTIC"],
   ["appelle les secours", "EMERGENCY_CALL"],
+  ["comment aller à Aurec ?", "NAVIGATE_TO"],
+  ["comment rentrer à la maison", "GO_HOME"],
+  ["quels sont mes points", "OPEN_PROFILE"],
+  ["quelle station est la plus proche", "COMPARE_GAS_PRICES"],
 ])("la commande « %s » reste une commande", (q, attendu) => expect(action(q)).toBe(attendu));
