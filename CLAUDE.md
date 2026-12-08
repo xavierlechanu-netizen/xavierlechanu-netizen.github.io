@@ -21,8 +21,7 @@ npm run dev                  # Serveur de développement local sur http://localh
 npm run build                # Exécute scripts/sanitize-encoding.js (UTF-8) puis vite build -> dist/
 
 # 2. Tests Unitaires & Qualité du Code
-npm test                     # Jest, hors règles Firebase (1 309 tests au 30/11/2026). Si des copies de travail traînent
-                             # sous .claude/worktrees, elles sont comptées aussi (et peuvent échouer)
+npm test                     # Jest, hors règles Firebase (les copies de travail sous .claude/worktrees sont ignorées)
 npm run lint                 # Vérification statique ESLint 9
 
 # 3. Pile Souveraine Autonome (OVHcloud Ready)

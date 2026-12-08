@@ -10,7 +10,7 @@
     "prebuild": "node scripts/sanitize-encoding.js",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "jest --testPathIgnorePatterns=firestore.rules.test.js",
+    "test": "jest --testPathIgnorePatterns=firestore.rules.test.js /node_modules/ \"<rootDir>/.claude/\"",
     "lint": "eslint src/**/*.js sovereign-core/server",
     "test:rules": "jest tests/firestore.rules.test.js",
     "firmware:build": "cd hardware/firmware && idf.py build",
