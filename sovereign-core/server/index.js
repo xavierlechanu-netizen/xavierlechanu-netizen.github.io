@@ -678,7 +678,8 @@ function createSovereignApp(options = {}) {
                     frameCount: inWindow.length
                 };
             }
-            const finalFrames = payloads;
+            // Trame brute : seuls les octets signés vont au coffre, rien de ce que le client ajoute à côté
+            const finalFrames = payloads.map((f) => (f && typeof f.raw === "string" ? { raw: f.raw } : f));
 
             // Même envoi répété (réseau coupé avant la réponse) : même preuve, 201, rien de plus au coffre
             const existing = await store.findTelemetrySession(authUser.uid, merkleVerification.finalHashHex);
