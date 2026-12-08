@@ -64,11 +64,14 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetch(event.request)
         .then(networkResponse => {
-          // Si le réseau répond, on met à jour le cache et on retourne la réponse
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then(cache => {
-            cache.put(event.request, responseToCache);
-          });
+          // Si le réseau répond, on met à jour le cache et on retourne la réponse.
+          // Jamais une page d'erreur : elle remplacerait la bonne page gardée pour le hors ligne.
+          if (networkResponse.ok) {
+            const responseToCache = networkResponse.clone();
+            caches.open(CACHE_NAME).then(cache => {
+              cache.put(event.request, responseToCache);
+            });
+          }
           return networkResponse;
         })
         .catch(() => {
