@@ -1022,7 +1022,7 @@ function createSovereignApp(options = {}) {
                 res.end(JSON.stringify({ error: "Authentification requise.", sent: 0 }));
                 return;
             }
-            const { lat, lng, accuracy, contacts, kind } = body;
+            const { lat, lng, accuracy, ageMin, contacts, kind } = body;
             const numbers = Array.isArray(contacts)
                 ? [...new Set(contacts.map(normalizeMobile).filter(Boolean))]
                 : [];
@@ -1104,12 +1104,15 @@ function createSovereignApp(options = {}) {
             const pseudo = String(user.username || "").replace(/[^\p{L}\p{N}_-]/gu, "").slice(0, 30) || "Un pilote";
             const where = `${lat.toFixed(5)},${lng.toFixed(5)}`;
             const precision = Number.isFinite(accuracy) && accuracy > 0 ? ` (precision ${Math.round(accuracy)} m)` : "";
+            // GPS perdu : l'appli envoie la dernière position connue et son âge, le proche doit le savoir
+            const label = Number.isInteger(ageMin) && ageMin > 0 && ageMin < 100000
+                ? `Derniere position connue, il y a ${ageMin} min` : "Position";
             const message = [
                 "ALERTE SOS mon50ccetmoi",
                 kind === "manual"
                     ? `${pseudo} a declenche une alerte et a besoin d'aide.`
                     : `${pseudo} a peut-etre chute et ne repond pas.`,
-                `Position${precision} : https://www.openstreetmap.org/?mlat=${lat.toFixed(5)}&mlon=${lng.toFixed(5)}#map=17/${where.replace(",", "/")}`,
+                `${label}${precision} : https://www.openstreetmap.org/?mlat=${lat.toFixed(5)}&mlon=${lng.toFixed(5)}#map=17/${where.replace(",", "/")}`,
                 "Appelez-le. Urgence : 112.",
             ].join("\n");
             try {
