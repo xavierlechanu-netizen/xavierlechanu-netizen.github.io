@@ -144,6 +144,12 @@
         color: var(--primary);
       }
 
+      .logo-img {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+      }
+
       .btn-login {
         background: transparent;
         color: var(--text-main);
@@ -365,6 +371,10 @@
         .logo {
           font-size: 1.2rem;
         }
+        .logo-img {
+          width: 44px;
+          height: 44px;
+        }
         .logo span {
           display: none; /* Cache le texte mon50cc sur petit écran pour faire de la place */
         }
@@ -499,7 +509,7 @@
 
     <header>
       <a href="#" class="logo">
-        <i class="fa-solid fa-motorcycle"></i> <span>mon50cc</span>
+        <img class="logo-img" src="assets/icons/icon-192x192.png" alt="" width="48" height="48" /> <span>mon50cc</span>
       </a>
       <div style="display: flex; gap: 15px; align-items: center">
         <a
@@ -645,7 +655,7 @@
 
     <footer>
       <div class="logo" style="justify-content: center; margin-bottom: 20px">
-        <i class="fa-solid fa-motorcycle"></i> mon50ccetmoi
+        <img class="logo-img" src="assets/icons/icon-192x192.png" alt="" width="48" height="48" /> mon50ccetmoi
       </div>
       <p>&copy; 2026 mon50ccetmoi. Tous droits réservés.</p>
       <p>Application indépendante, non affiliée au gouvernement.</p>
