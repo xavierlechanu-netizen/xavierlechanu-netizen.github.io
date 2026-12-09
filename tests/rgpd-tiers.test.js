@@ -65,6 +65,14 @@ describe("Aucun appel à un tiers non nécessaire", () => {
     expect(firebase.hosting).toBeUndefined();
   });
 
+  test("consentement : aucune case cochée d'avance, le micro ne s'allume jamais tout seul (09/12/2026)", () => {
+    const rgpd = fs.readFileSync(path.join(SRC, "js/rgpd-cnil.js"), "utf8");
+    const voix = fs.readFileSync(path.join(SRC, "js/nexus-atlas-voice.js"), "utf8");
+    expect(rgpd).not.toMatch(/type="checkbox"[^>]*checked/);
+    expect(rgpd).not.toMatch(/location_consent_accepted/); // l'écran de localisation garde son « Refuser »
+    expect(voix).not.toMatch(/SpeechRecognition|\.start\(\)/);
+  });
+
   test("météo et région : position arrondie à ~1 km avant l'envoi (minimisation)", () => {
     const features = fs.readFileSync(path.join(SRC, "js/app-features.js"), "utf8");
     const safeRide = fs.readFileSync(path.join(SRC, "js/safe-ride.js"), "utf8");
