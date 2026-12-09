@@ -31,7 +31,7 @@ export DEBIAN_FRONTEND=noninteractive
 
 log "1/7 Paquets de base"
 apt-get update -q
-apt-get install -y -q ca-certificates curl gnupg git openssl ufw unattended-upgrades cron osmium-tool
+apt-get install -y -q ca-certificates curl gnupg git openssl ufw unattended-upgrades cron
 
 log "2/7 Docker"
 if ! command -v docker >/dev/null 2>&1; then
@@ -139,12 +139,6 @@ cat > /etc/cron.d/mon50cc-valhalla <<EOF
 EOF
 chmod 644 /etc/cron.d/mon50cc-valhalla
 
-# Garages deux-roues (« Trouver un garage ») : carte de la France Geofabrik + cartes Valhalla, chaque lundi à 2 h 30 UTC.
-cat > /etc/cron.d/mon50cc-garages <<EOF
-30 2 * * 1 root $CORE_DIR/deploy/garages-osm.sh >> /var/log/mon50cc-garages.log 2>&1
-EOF
-chmod 644 /etc/cron.d/mon50cc-garages
-
 # Mistral (5 Go de RAM une fois chargé) coupé chaque nuit de 1 h à 5 h, heure de Paris, été comme hiver : ce cron ne gère pas
 # CRON_TZ, on le lance aux deux heures UTC possibles et la commande vérifie l'heure de Paris.
 # la RAM sert aux sauvegardes et aux reconstructions de cartes. Nexus Atlas répond « Réessayez plus tard » ;
@@ -159,7 +153,7 @@ chmod 644 /etc/cron.d/mon50cc-nuit
 # « su root root » : sous Ubuntu, /var/log est aussi accessible en écriture au groupe syslog, et
 # logrotate refuse alors de tourner les journaux si on ne lui dit pas sous quel compte le faire.
 cat > /etc/logrotate.d/mon50cc <<'EOF'
-/var/log/mon50cc-backup.log /var/log/mon50cc-auto-update.log /var/log/mon50cc-brouter.log /var/log/mon50cc-valhalla.log /var/log/mon50cc-garages.log /var/log/mon50cc-nuit.log {
+/var/log/mon50cc-backup.log /var/log/mon50cc-auto-update.log /var/log/mon50cc-brouter.log /var/log/mon50cc-valhalla.log /var/log/mon50cc-nuit.log {
     weekly
     rotate 8
     compress

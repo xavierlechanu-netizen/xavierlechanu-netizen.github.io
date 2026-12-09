@@ -4,7 +4,6 @@
  *   Itinéraires   : IGN Géoplateforme (moteur bdtopo-pgr), autoroutes interdites ; hors de France, notre Valhalla
  *   Géocodage     : IGN Géoplateforme (adresses BAN + lieux)
  *   Autocomplétion: IGN Géoplateforme
- *   Lieux proches : garages OpenStreetMap, liste faite chaque semaine sur notre VPS (deploy/garages-osm.sh)
  *
  * Aucune clé API. Ce module ne touche pas au DOM : il est testé dans tests/map-engine.test.js.
  */
@@ -622,30 +621,4 @@ async function completeTowns(text, fetchFn) {
   } catch {
     return [];
   }
-}
-
-// Liste des garages, chargée une fois par adresse (le serveur ne reçoit jamais la position).
-const garagesCache = new Map();
-
-/**
- * Garages deux-roues autour d'un point (OpenStreetMap, 40 au plus, du plus proche au plus loin).
- * La liste vient de notre VPS (deploy/garages-osm.sh, refaite chaque lundi) : `opts.garagesUrl`.
- */
-export async function findNearbyGarages(point, radiusM = 5000, opts = {}, fetchFn = globalThis.fetch) {
-  const p = readLatLng(point);
-  if (!p) return [];
-  if (!opts.garagesUrl) throw new Error("Liste des garages non configurée");
-  const r = Math.min(Math.max(Math.round(radiusM), 100), 50000);
-  let liste = garagesCache.get(opts.garagesUrl);
-  if (!liste) {
-    liste = getJson(fetchFn, opts.garagesUrl).then((d) => (Array.isArray(d.garages) ? d.garages : []));
-    garagesCache.set(opts.garagesUrl, liste);
-    liste.catch(() => garagesCache.delete(opts.garagesUrl)); // une panne n'est pas gardée : on réessaiera
-  }
-  return (await liste)
-    .map((g) => ({ g, d: distanceMeters(p, g) }))
-    .filter((x) => x.d <= r)
-    .sort((a, b) => a.d - b.d)
-    .slice(0, 40)
-    .map((x) => x.g);
 }

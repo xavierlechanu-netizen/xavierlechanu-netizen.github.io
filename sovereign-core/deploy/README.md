@@ -509,18 +509,3 @@ sudo docker compose -f docker-compose.vps.yml exec -T sovereign-api node scripts
 Le lien sert une seule fois et reste valable une heure. Un nouveau lien annule le précédent. Le nouveau mot de
 passe doit contenir au moins 1 majuscule, 7 minuscules et 2 caractères spéciaux. Il ne change que sur le VPS :
 tant que des données sont dans Firestore, ce pilote a un profil réduit (le pont Firebase garde l'ancien).
-
-## 16. Garages deux-roues (« Trouver un garage »)
-
-L'appli ne demande plus les garages au serveur public Overpass (réservé à la communauté OpenStreetMap) : le VPS
-fait lui-même la liste, chaque lundi, à partir de la carte de la France de Geofabrik (4,8 Go) et des cartes de
-Belgique, Luxembourg et Suisse déjà téléchargées pour Valhalla. Une seule fois :
-
-```bash
-sudo apt-get install -y osmium-tool
-echo '30 2 * * 1 root /opt/mon50cc/sovereign-core/deploy/garages-osm.sh >> /var/log/mon50cc-garages.log 2>&1' | sudo tee /etc/cron.d/mon50cc-garages
-sudo /opt/mon50cc/sovereign-core/deploy/garages-osm.sh     # premier passage (téléchargement de la France)
-```
-
-Vérifier : `curl -sI https://api.mon50ccetmoi.com/tuiles/garages.json` doit répondre `200`. Tant que ce fichier
-n'existe pas, « Trouver un garage » affiche une erreur au lieu de la liste.
