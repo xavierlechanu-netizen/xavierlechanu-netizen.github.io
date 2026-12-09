@@ -4,7 +4,7 @@
  *   Itinéraires   : IGN Géoplateforme (moteur bdtopo-pgr), autoroutes interdites ; hors de France, notre Valhalla
  *   Géocodage     : IGN Géoplateforme (adresses BAN + lieux)
  *   Autocomplétion: IGN Géoplateforme
- *   Lieux proches : OpenStreetMap via Overpass
+ *   Lieux proches : garages OpenStreetMap, liste faite chaque semaine sur notre VPS (deploy/garages-osm.sh)
  *
  * Aucune clé API. Ce module ne touche pas au DOM : il est testé dans tests/map-engine.test.js.
  */
@@ -15,10 +15,6 @@ export const IGN_TILES =
   `${IGN_BASE}/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0` +
   "&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png" +
   "&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}";
-export const OVERPASS_ENDPOINTS = [
-  "https://overpass-api.de/api/interpreter",
-  "https://lz4.overpass-api.de/api/interpreter",
-];
 
 const EARTH_RADIUS_M = 6378137; // même rayon que Google Maps (computeDistanceBetween)
 
@@ -628,53 +624,28 @@ async function completeTowns(text, fetchFn) {
   }
 }
 
-/** Garages deux-roues autour d'un point (OpenStreetMap). */
-export async function findNearbyGarages(point, radiusM = 5000, fetchFn = globalThis.fetch) {
+// Liste des garages, chargée une fois par adresse (le serveur ne reçoit jamais la position).
+const garagesCache = new Map();
+
+/**
+ * Garages deux-roues autour d'un point (OpenStreetMap, 40 au plus, du plus proche au plus loin).
+ * La liste vient de notre VPS (deploy/garages-osm.sh, refaite chaque lundi) : `opts.garagesUrl`.
+ */
+export async function findNearbyGarages(point, radiusM = 5000, opts = {}, fetchFn = globalThis.fetch) {
   const p = readLatLng(point);
   if (!p) return [];
+  if (!opts.garagesUrl) throw new Error("Liste des garages non configurée");
   const r = Math.min(Math.max(Math.round(radiusM), 100), 50000);
-  const around = `(around:${r},${p.lat},${p.lng})`;
-  const query = `[out:json][timeout:10];(nwr["shop"~"^(motorcycle|motorcycle_repair)$"]${around};nwr["craft"="motorcycle_repair"]${around};);out center tags 40;`;
-  // Overpass est un service gratuit souvent saturé : délai court et second serveur officiel en secours.
-  let data = null;
-  let lastError = null;
-  for (const url of OVERPASS_ENDPOINTS) {
-    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
-    try {
-      const resp = await fetchFn(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: `data=${encodeURIComponent(query)}`,
-        signal: ctrl ? ctrl.signal : undefined,
-      });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status} sur Overpass`);
-      data = await resp.json();
-      break;
-    } catch (e) {
-      lastError = e.name === "AbortError" ? new Error("Overpass trop lent (12 s)") : e;
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
+  let liste = garagesCache.get(opts.garagesUrl);
+  if (!liste) {
+    liste = getJson(fetchFn, opts.garagesUrl).then((d) => (Array.isArray(d.garages) ? d.garages : []));
+    garagesCache.set(opts.garagesUrl, liste);
+    liste.catch(() => garagesCache.delete(opts.garagesUrl)); // une panne n'est pas gardée : on réessaiera
   }
-  if (!data) throw lastError || new Error("Overpass indisponible");
-  return (data.elements || [])
-    .map((el) => {
-      const lat = el.lat !== undefined ? el.lat : el.center && el.center.lat;
-      const lng = el.lon !== undefined ? el.lon : el.center && el.center.lon;
-      const t = el.tags || {};
-      if (typeof lat !== "number" || !t.name) return null;
-      const street = [t["addr:housenumber"], t["addr:street"]].filter(Boolean).join(" ");
-      return {
-        placeId: `osm-${el.type}-${el.id}`,
-        name: t.name,
-        vicinity: [street, t["addr:city"]].filter(Boolean).join(", "),
-        phone: t.phone || t["contact:phone"] || "",
-        website: t.website || t["contact:website"] || "",
-        openingHours: t.opening_hours || "",
-        lat,
-        lng,
-      };
-    })
-    .filter(Boolean);
+  return (await liste)
+    .map((g) => ({ g, d: distanceMeters(p, g) }))
+    .filter((x) => x.d <= r)
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 40)
+    .map((x) => x.g);
 }

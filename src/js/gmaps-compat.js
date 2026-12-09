@@ -826,7 +826,8 @@ class PlacesService {
   constructor(map) { this._map = map; }
   /** Garages deux-roues autour d'un point (OpenStreetMap). */
   nearbySearch(request = {}, callback) {
-    findNearbyGarages(request.location, request.radius || 5000).then(
+    const tuiles = window.CONFIG?.SOVEREIGN?.TUILES_URL;
+    findNearbyGarages(request.location, request.radius || 5000, { garagesUrl: tuiles ? `${tuiles}/garages.json` : null }).then(
       (list) => {
         const results = list.map((g) => ({
           place_id: g.placeId,
