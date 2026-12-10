@@ -121,13 +121,11 @@ overlay.innerHTML = `
             
             <div id="lawyer-chat-box" style="flex: 1; width: 90%; max-width: 500px; background: rgba(0,0,0,0.5); border-radius: 15px; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; scroll-behavior: smooth;">
                 <div style="background: rgba(204,163,0,0.2); padding: 10px 15px; border-radius: 15px; align-self: flex-start; max-width: 85%; border-left: 3px solid #cca300; line-height: 1.4;">
-                    Ma base de jurisprudence couvre <strong>16 pays</strong> avec des sources officielles. Essayez :<br>
-                    • Casque en France<br>
-                    • Permis Indonésie<br>
-                    • Protection données Brésil<br>
-                    • Casque UK<br>
-                    • CCPA USA<br><br>
-                    <em>• Tapez <strong>pays</strong> pour voir la liste complète.</em>
+                    Je réponds sur le <strong>droit français</strong>, avec la référence du texte (Légifrance). Essayez :<br>
+                    • Casque<br>
+                    • Débridage<br>
+                    • Plaque d'immatriculation<br>
+                    • Stationnement
                 </div>
             </div>
             
@@ -349,15 +347,7 @@ tempDiv.innerHTML = htmlContent;
     }
 
     if (t.includes("pays") || t.includes("monde") || t.includes("mondial") || t.includes("international") || (t.includes("quel") && t.includes("droit"))) {
-      if (window.LegalDatabase) {
-        let countryList = "";
-        for (const [key, country] of Object.entries(window.LegalDatabase)) {
-          if (typeof country === "object" && country._flag && key !== "search") {
-            countryList += `• ${country._flag} ${country._name}<br>`;
-          }
-        }
-        return `<strong>🌍  Base Juridique Mondiale</strong><br>Je couvre actuellement le droit de :<br>${countryList}<br>Précisez un <strong>pays</strong> et un <strong>thème</strong> (casque, permis, données, assurance...) pour obtenir les textes officiels.`;
-      }
+      return "Je réponds seulement sur le <strong>droit français</strong> pour l'instant. Posez votre question avec un thème (casque, débridage, assurance, stationnement...).";
     }
 
     // 🇫🇷 FALLBACK : JURISPRUDENCE FRANÇAISE (Règles statiques)
