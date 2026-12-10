@@ -3,66 +3,12 @@ import { registerAction } from './actionRegistry.js';
 import { analyseContract, contractSummary, readPdfText } from './contract-reader.js';
 
 /**
- * ⚖️ NEXUS ATLAS JURIDIQUE - MODULE D'INFORMATION JURIDIQUE
- * Analyse du stationnement (Code de la Route FR : R417-10 et R417-11)
+ * ⚖️ NEXUS ATLAS JURIDIQUE - MODULE D'INFORMATION JURIDIQUE
+ * Questions sur le droit français (legal-database.js) et lecture de contrat. « Vérifier mon stationnement » retiré le 10/12/2026 : rien n'était vérifié.
  */
 
 window.PocketLawyer = {
   isOpen: false,
-
-  // Scénarios simulés pour l'environnement GPS actuel
-  scenarios: [
-    {
-      type: "Trottoir (Large)",
-      status: "TOLERANCE",
-      icon: "fa-solid fa-scale-balanced",
-      color: "#ffb703", // Orange
-      law: "R417-10 (Très Gênant / Gênant)",
-      verdict:
-        "Stationnement techniquement interdit mais couramment toléré si le passage des piétons n'est pas entravé.",
-      defense:
-        "Plaidoirie : L'espace laissé libre (plus de 1m50) permet le passage des poussettes et PMR. Aucune entrave caractérisée. S'il y a amende (135€ ou 35€), vous pouvez invoquer l'absence de signalisation claire ou le manque de places 2RM.",
-      letterTemplate:
-        "Monsieur l'Officier du Ministère Public,\nJe conteste le PV n°XXX.\nLe stationnement de mon cyclomoteur ne constituait pas une entrave à la circulation piétonne (largeur libre > 1,50m) et palliait un manque avéré de stationnement 2RM dans ce secteur.",
-    },
-    {
-      type: "Place 2-Roues Motorisés",
-      status: "AUTORISE",
-      icon: "fa-solid fa-check-double",
-      color: "#00e676", // Vert
-      law: "R417-6 (Régulier)",
-      verdict: "Vous êtes parfaitement en règle.",
-      defense:
-        "Plaidoirie : Véhicule stationné sur un emplacement dédié et matérialisé. Si la place est devenue payante (ex: Paris), assurez-vous d'avoir pris un ticket numérique ou le Pass 2RM.",
-      letterTemplate: "",
-    },
-    {
-      type: "Passage Piéton / Piste Cyclable",
-      status: "INTERDIT",
-      icon: "fa-solid fa-gavel",
-      color: "#ff4d4d", // Rouge
-      law: "R417-11 (Très Gênant)",
-      verdict:
-        "Stationnement strictement interdit. Risque de mise en fourrière immédiate et 135€ d'amende.",
-      defense:
-        "Plaidoirie : Difficilement contestable (mise en danger d'autrui). Seule option : vice de forme sur le PV (erreur de plaque, de rue ou de date).",
-      letterTemplate:
-        "Monsieur l'Officier,\nJe conteste ce PV sur la base d'un vice de forme caractérisé (erreur matérielle sur le lieu exact de l'infraction visé).",
-    },
-    {
-      type: "Place Auto (Voiture)",
-      status: "TOLERANCE",
-      icon: "fa-solid fa-car",
-      color: "#ffb703",
-      law: "R417-10",
-      verdict:
-        "Toléré si vous payez le stationnement (si applicable). Attention à ne pas bloquer une voiture.",
-      defense:
-        "Plaidoirie : Le code de la route n'interdit pas aux 2RM de se garer sur les places voitures, mais c'est mal vu. En cas de stationnement payant, le reçu fait foi.",
-      letterTemplate: "",
-    },
-  ],
-
   toggleLawyer: function () {
     if (this.isOpen) {
       this.closeLawyer();
@@ -135,7 +81,6 @@ overlay.innerHTML = `
             </div>
             
             <button data-action="PocketLawyer.readContract()" style="margin-bottom: 15px; background: #cca300; border: none; color: #000; font-weight: bold; padding: 10px 20px; border-radius: 20px; cursor: pointer;"><i class="fa-solid fa-file-contract"></i> Lire mon contrat d'assurance (PDF)</button>
-            <button data-action="PocketLawyer.startGPSScan()" style="margin-bottom: 15px; background: transparent; border: 1px solid #cca300; color: #cca300; padding: 10px 20px; border-radius: 20px; cursor: pointer; transition: 0.2s;"><i class="fa-solid fa-location-dot"></i> Vérifier mon stationnement</button>
             <button data-action="PocketLawyer.appealBan()" style="margin-bottom: 15px; background: rgba(231, 76, 60, 0.15); border: 1px solid #e74c3c; color: #e74c3c; padding: 10px 20px; border-radius: 20px; cursor: pointer; transition: 0.2s;"><i class="fa-solid fa-scale-balanced"></i> Contester un Bannissement Temporaire (Vérification Humaine)</button>
             <button disabled title="Bientôt disponible" style="margin-bottom: 15px; background: rgba(255,51,51,0.1); border: 1px solid #ff3333; color: #ff3333; padding: 10px 20px; border-radius: 20px; cursor: not-allowed; opacity: 0.5;"><i class="fa-solid fa-bullhorn"></i> Signaler un litige assureur · Bientôt disponible</button>
             <button data-action="window.open('https://www.legifrance.gouv.fr/', '_blank')" style="margin-bottom: 30px; background: rgba(0, 51, 153, 0.2); border: 1px solid #0055ff; color: #88bbff; padding: 10px 20px; border-radius: 20px; cursor: pointer; transition: 0.2s;"><i class="fa-solid fa-book-section"></i> Base Légifrance (Textes Officiels)</button>
@@ -409,55 +354,6 @@ tempDiv.innerHTML = htmlContent;
     return baseMsg;
   },
 
-  startGPSScan: function () {
-    const chatBox = document.getElementById("lawyer-chat-box");
-    if (!chatBox) return;
-
-    this.addBotMessage(
-      '<div style="text-align: center;"><div style="width: 30px; height: 30px; border: 3px solid #333; border-top-color: #cca300; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto;"></div><p style="margin-top: 10px; font-size: 0.9rem;">Vérification GPS en cours...</p></div>',
-    );
-
-    // Avant (corrigé le 7/11/2026) : un « scan GPS » tirait au hasard un verdict de stationnement
-    // (« Vous êtes parfaitement en règle » ou « Interdit »), sans rien analyser. On demande
-    // maintenant à la personne où elle est garée, puis on affiche la règle correspondante.
-    if (chatBox.lastChild) chatBox.removeChild(chatBox.lastChild); // retire l'animation de chargement
-    const choices = this.scenarios
-      .map((sc, i) => `<button class="lawyer-btn" style="display:block; width:100%; margin:6px 0; background:#222; color:#fff; border:1px solid ${sc.color}; padding:8px 12px; border-radius:10px;" data-action="PocketLawyer.showScenario(${i})">${sc.type}</button>`)
-      .join("");
-    this.addBotMessage(`<p style="margin:0 0 8px 0;">Où êtes-vous garé ?</p>${choices}`);
-  },
-
-  showScenario: function (index) {
-    const scenario = this.scenarios[Number(index)];
-    if (!scenario) return;
-    this.currentScenarioTemplate = scenario.letterTemplate;
-    {
-
-      const html = `
-                <div class="lawyer-card" style="border: 1px solid ${scenario.color}; padding: 15px;">
-                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
-                        <i class="${scenario.icon}" style="font-size: 2rem; color: ${scenario.color};"></i>
-                        <div>
-                            <h2 style="margin: 0; font-size: 1.2rem; color: ${scenario.color};">${scenario.status}</h2>
-                            <p style="margin: 0; font-size: 0.8rem; color: #ccc;">${scenario.type}</p>
-                        </div>
-                    </div>
-                    <p style="margin: 5px 0 10px 0; color: #ddd; font-size: 0.9rem;">${scenario.verdict}</p>
-                    ${
-                      scenario.letterTemplate
-                        ? `
-                        <button class="lawyer-btn" style="background: #cca300; color: #000; font-size: 0.9rem; padding: 8px 15px; width: 100%;" data-action="PocketLawyer.generateLetter()">
-                            <i class="fa-solid fa-file-signature"></i> Recours (5 Pts)
-                        </button>
-                    `
-                        : ""
-                    }
-                </div>
-            `;
-      this.addBotMessage(html);
-    }
-  },
-
   closeLawyer: function () {
     this.isOpen = false;
     const overlay = document.getElementById("lawyer-overlay");
@@ -472,61 +368,6 @@ tempDiv.innerHTML = htmlContent;
     } else {
       console.warn(
         "L'assistant vocal (speak) n'est pas disponible pour dicter la défense.",
-      );
-    }
-  },
-
-  generateLetter: async function () {
-    const isAdmin = (typeof window.session !== "undefined" && window.session?.role === "admin") || 
-                    (typeof window.session !== "undefined" && window.session?.email === "admin@mon50ccetmoi.com") ||
-                    (typeof window.isAdmin === "function" && window.isAdmin());
-
-    const price = 5;
-    let authorized = isAdmin;
-
-    if (!authorized) {
-      if (typeof window.BVCManager !== "undefined") {
-        if (
-          confirm(
-            `Générer un recours juridique coûte ${price} Pts mon50cc.\nVoulez-vous continuer ?`,
-          )
-        ) {
-          authorized = await window.BVCManager.deduct(price);
-        }
-      } else {
-        authorized = true; // Fallback mode dégradé
-      }
-    }
-
-    if (authorized) {
-      const letter =
-        this.currentScenarioTemplate ||
-        "Monsieur l'Officier du Ministère Public,\nJe conteste formellement ce PV.";
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard
-          .writeText(letter)
-          .then(function () {
-            alert(
-              "Recours généré avec succès !\n\nLa lettre de contestation a été copiée dans votre presse-papiers ! Vous pouvez la coller sur le site de l'ANTAI.",
-            );
-            if (typeof speak === "function")
-              speak("Plaidoirie copiée dans le presse-papiers.");
-          })
-          .catch(function () {
-            alert(
-              "Erreur lors de la copie. Voici votre lettre :\n\n" + letter,
-            );
-          });
-      } else {
-        alert(
-          "Recours généré avec succès !\n\nVoici votre lettre :\n\n" +
-            letter,
-        );
-      }
-    } else {
-      alert(
-        `Fonds insuffisants ou opération annulée ! Vous avez besoin de ${price} Pts mon50cc.`,
       );
     }
   },
@@ -570,9 +411,7 @@ registerAction('PocketLawyer.toggleLawyer', () => window.PocketLawyer.toggleLawy
 registerAction('PocketLawyer.openLawyer', () => window.PocketLawyer.openLawyer());
 registerAction('PocketLawyer.closeLawyer', () => window.PocketLawyer.closeLawyer());
 registerAction('PocketLawyer.sendMessage', () => window.PocketLawyer.sendMessage());
-registerAction('PocketLawyer.startGPSScan', () => window.PocketLawyer.startGPSScan());
 registerAction('PocketLawyer.appealBan', () => window.PocketLawyer.appealBan());
-registerAction('PocketLawyer.generateLetter', () => window.PocketLawyer.generateLetter());
 registerAction('toggleLawyer', () => window.PocketLawyer.toggleLawyer());
 registerAction('openLawyer', () => window.PocketLawyer.openLawyer());
 registerAction('PocketLawyer.open', () => window.PocketLawyer.openLawyer());
