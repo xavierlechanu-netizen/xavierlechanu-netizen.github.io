@@ -40,7 +40,6 @@ import { goldOnly } from './gold-gate.js';
 
   const DOCK_FEATURE_BUTTONS = [
     { id: 'crew-hud-btn', bientot: true, icon: 'fa-flag', color: '#00d2ff', text: 'Crew', action: () => { if(window.CrewSystem) window.CrewSystem.showModal(); } },
-    { id: 'ar-hud-btn', icon: 'fa-vr-cardboard', color: '#00f2ff', text: 'AR', action: () => { if(window.arNavigationManager) window.arNavigationManager.toggleAR(); } },
     { id: 'cortege-hud-btn', icon: 'fa-motorcycle', color: '#00ffcc', text: 'Cortège', action: () => { if(window.CortegeSystem) window.CortegeSystem.showModal(); } },
     { id: 'market-hud-btn', bientot: true, icon: 'fa-wrench', color: '#ffaa00', text: 'Troc', action: () => { if(window.GarageMarket) window.GarageMarket.showModal(); } },
     { id: 'sos-hud-btn', icon: 'fa-triangle-exclamation', color: '#ff0000', text: 'S.O.S', action: () => { if(window.SosSystem) window.SosSystem.showModal(); }, isSOS: true },
