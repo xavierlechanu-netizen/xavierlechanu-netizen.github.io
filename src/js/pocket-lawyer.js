@@ -295,50 +295,6 @@ tempDiv.innerHTML = htmlContent;
       return "Je réponds seulement sur le <strong>droit français</strong> pour l'instant. Posez votre question avec un thème (casque, débridage, assurance, stationnement...).";
     }
 
-    // 🇫🇷 FALLBACK : JURISPRUDENCE FRANÇAISE (Règles statiques)
-    if (t.includes("trottinette") || t.includes("edpm")) {
-      if (t.includes("passager") || t.includes("deux") || t.includes("duo")) {
-        return "<strong>Passager sur Trottinette Électrique (Art. R412-43-1)</strong><br>Le transport de passager est <strong>strictement interdit</strong> sur un EDPM. L'infraction est punie d'une amende forfaitaire de <strong>135 €</strong> (4e classe).";
-      }
-      if (t.includes("trottoir")) {
-        return "<strong>Trottinette sur Trottoir (Art. R412-43-1)</strong><br>Il est <strong>strictement interdit</strong> de rouler sur les trottoirs avec une trottinette électrique (sauf piéton la tenant à la main moteur éteint). Sanction : <strong>135 € d'amende</strong>.";
-      }
-      if (t.includes("debrid") || t.includes("débrid") || t.includes("vitesse") || t.includes("km/h")) {
-        return "<strong>Vitesse & Débridage EDPM (Art. L317-1 & R321-4-2)</strong><br>La vitesse maximale autorisée par construction est de <strong>25 km/h</strong>. Circuler avec un engin débridé ou dépassant 25 km/h est puni d'une amende de 5e classe pouvant atteindre <strong>1 500 €</strong> et la <strong>confiscation du véhicule</strong>.";
-      }
-      return "<strong>Réglementation Trottinette Électrique (EDPM - Décret n° 2023-263 & Art. R412-43-1) :</strong><br>" +
-             "• <strong>Vitesse max :</strong> 25 km/h autorisée.<br>" +
-             "• <strong>Âge minimum :</strong> 14 ans.<br>" +
-             "• <strong>Voies autorisées :</strong> Pistes cyclables obligatoires en agglomération. Chaussées limitées à 50 km/h en l'absence de piste.<br>" +
-             "• <strong>Interdictions formelles :</strong> Trottoirs (135€), transport d'un passager (135€), écouteurs/casque audio aux oreilles (135€).<br>" +
-             "• <strong>Assurance :</strong> Assurance Responsabilité Civile spécifique obligatoire pour tout EDPM.";
-    }
-
-    if (t.includes("velo") || t.includes("vélo") || t.includes("vae") || t.includes("cycliste")) {
-      return "<strong>Réglementation Vélo & VAE (Art. R311-1 6.11 & R431-1-3) :</strong><br>" +
-             "• <strong>Assistance VAE :</strong> Doit se couper automatiquement à 25 km/h (moteur 250W max).<br>" +
-             "• <strong>Pistes cyclables :</strong> Obligatoires si panneau rond bleu (B22), conseillées si panneau carré (C113).<br>" +
-             "• <strong>Casque :</strong> Obligatoire pour les enfants de moins de 12 ans (conducteur ou passager), fortement recommandé pour les adultes.<br>" +
-             "• <strong>Équipement de nuit :</strong> Gilet rétro-réfléchissant certifié hors agglomération, feux avant blanc/jaune et arrière rouge + catadioptres.<br>" +
-             "• <strong>Autoroutes & Voies express :</strong> Strictement interdites (Art. R421-2).";
-    }
-
-    if (t.includes("débrid") || t.includes("debride")) {
-      return "<strong>Débridage (Art. L317-5)</strong><br>C'est un délit. Vous risquez jusqu'à <strong>135€ d'amende</strong> pour le propriétaire, mais surtout, <strong>votre assurance s'annule</strong> en cas d'accident corporel. Les assureurs se retournent contre vous pour payer les dommages aux victimes.";
-    }
-    if (t.includes("stup") || t.includes("drogue") || t.includes("fumé") || t.includes("positif") || t.includes("cannabis") || t.includes("thc")) {
-      return "<strong>Conduite sous stupéfiants (Délit)</strong><br>Même avec un BSR, vous risquez jusqu'à <strong>4500€ d'amende</strong>, 2 ans de prison, et l'immobilisation du scooter. Il n'y a pas de perte de points sur un BSR. S'il s'agit d'une première infraction, le juge peut faire preuve de clémence si vous montrez des preuves médicales de votre volonté de vous soigner.";
-    }
-    if (t.includes("alcool")) {
-      return "<strong>Alcoolémie</strong><br>Pour un permis probatoire ou BSR, la limite légale est de 0,2 g/L. Vous risquez l'immobilisation immédiate du cyclomoteur et de fortes amendes.";
-    }
-    if (t.includes("assurance")) {
-      return "<strong>Défaut d'assurance (Délit)</strong><br>Conduire sans assurance coûte jusqu'à <strong>3750€ d'amende</strong>. En cas d'accident, le Fonds de Garantie indemnise la victime mais vous réclamera le remboursement, potentiellement toute votre vie.";
-    }
-    if (t.includes("fuite") || t.includes("obtempérer")) {
-      return "<strong>Refus d'obtempérer / Délit de fuite</strong><br>Cumuler ces délits entraîne des peines de prison fermes, des amendes colossales et une interdiction de passer le permis. Ne fuyez jamais un contrôle de police.";
-    }
-
     // La recherche Légifrance en direct passait par une fonction Google, coupée depuis le 14/11/2026 :
     // on ne répond qu'avec les textes officiels de la base ci-dessus, sinon on renvoie vers le site officiel.
     let baseMsg = `Cette question n'est pas encore dans ma base de textes officiels.<br><br>

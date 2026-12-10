@@ -33,112 +33,75 @@ window.LegalDatabase = {
     },
 
     casque: {
-      keywords: ["casque", "helmet"],
-      title: "🇫🇷 Port du Casque — Art. R431-1 Code de la Route",
+      keywords: ["casque","helmet"],
+      title: "🇫🇷 Port du casque — Art. R431-1 Code de la route",
       content:
-        "Le port du casque homologué <strong>ECE 22.06</strong> est obligatoire pour tout conducteur et passager de 2-roues motorisé.<br><strong>Sanction :</strong> 135€ d'amende (contravention 4ème classe) + retrait de 3 points.",
-      source: "Légifrance — Art. R431-1 du Code de la Route",
-      url: "legifrance.gouv.fr",
+        "Conducteur et passager d'un cyclomoteur doivent porter un <strong>casque de type homologué, attaché</strong>.<br><strong>Sanction :</strong> amende de la <strong>quatrième classe</strong> ; pour le conducteur, <strong>3 points</strong> en moins sur le permis. Le scooter peut être immobilisé.",
+      source: "Légifrance — Art. R431-1 du Code de la route",
+      url: "legifrance.gouv.fr/codes/article_lc/LEGIARTI000006842331",
     },
+
     debridage: {
-      keywords: ["débrid", "debride", "kité", "kit"],
-      title: "🇫🇷 Débridage — Art. L317-5 Code de la Route",
+      keywords: ["débrid","debride","kité","kit"],
+      title: "🇫🇷 Débridage par un professionnel — Art. L317-5 Code de la route",
       content:
-        "Le débridage d'un cyclomoteur est un <strong>délit</strong>. Vous risquez <strong>135€ d'amende</strong> pour le propriétaire, mais surtout, <strong>votre assurance s'annule</strong> en cas d'accident corporel. Les assureurs se retournent contre vous pour payer les dommages aux victimes.",
-      source: "Légifrance — Art. L317-5 du Code de la Route",
-      url: "legifrance.gouv.fr",
+        "Pour un <strong>professionnel</strong>, vendre ou proposer un dispositif qui fait dépasser la vitesse, la cylindrée ou la puissance maximale d'un cyclomoteur, ou faire sur le scooter une transformation qui les fait dépasser, est puni de <strong>2 ans de prison et 30 000 € d'amende</strong>. Le dispositif est saisi ; le scooter sur lequel il est posé peut l'être aussi.<br>Pour le pilote qui roule avec un scooter débridé, je n'ai pas encore le texte exact : cherchez-le sur Légifrance.",
+      source: "Légifrance — Art. L317-5 du Code de la route",
+      url: "legifrance.gouv.fr/codes/article_lc/LEGIARTI000039784399",
     },
+
     stupefiants: {
-      keywords: ["stup", "drogue", "fumé", "positif", "cannabis", "thc"],
-      title: "🇫🇷 Conduite sous Stupéfiants (Délit)",
+      keywords: ["stup","drogue","fumé","positif","cannabis","thc"],
+      title: "🇫🇷 Conduite après usage de stupéfiants (délit) — Art. L235-1",
       content:
-        "Même avec un BSR, vous risquez jusqu'à <strong>4500€ d'amende</strong>, 2 ans de prison, et l'immobilisation du scooter. Il n'y a pas de perte de points sur un BSR. S'il s'agit d'une première infraction, le juge peut faire preuve de clémence si vous montrez des preuves médicales.",
-      source: "Légifrance — Art. L235-1 du Code de la Route",
-      url: "legifrance.gouv.fr",
+        "Conduire alors qu'une analyse de sang ou de salive montre l'usage de stupéfiants est puni de <strong>3 ans de prison et 9 000 € d'amende</strong>. Avec en plus un taux d'alcool interdit : <strong>5 ans et 15 000 €</strong>. Le permis peut être suspendu jusqu'à 5 ans.",
+      source: "Légifrance — Art. L235-1 du Code de la route, en vigueur depuis le 20/08/2026",
+      url: "legifrance.gouv.fr/codes/article_lc/LEGIARTI000054724851",
     },
+
     alcool: {
-      keywords: ["alcool", "boire", "ivre", "alcoolémie"],
-      title: "🇫🇷 Alcoolémie — Art. L234-1",
+      keywords: ["alcool","boire","ivre","alcoolémie"],
+      title: "🇫🇷 Alcool au guidon — Art. R234-1 et L234-1",
       content:
-        "Pour un permis probatoire ou BSR, la limite légale est de <strong>0,2 g/L</strong>. Vous risquez l'immobilisation immédiate du cyclomoteur et de fortes amendes. Au-delà de 0,8 g/L : délit pénal (2 ans de prison, 4500€).",
-      source: "Légifrance — Art. L234-1 du Code de la Route",
-      url: "legifrance.gouv.fr",
+        "À partir de <strong>0,20 g/L</strong> de sang (0,10 mg/L d'air expiré) pour un permis probatoire ou en apprentissage, et de <strong>0,50 g/L</strong> (0,25 mg/L) pour les autres conducteurs : amende de la quatrième classe, immobilisation possible (R234-1).<br>À partir de <strong>0,80 g/L</strong> (0,40 mg/L) : délit, <strong>3 ans de prison et 9 000 € d'amende</strong>, et la moitié des points du permis en moins (L234-1).",
+      source: "Légifrance — Art. R234-1 et L234-1 du Code de la route (L234-1 en vigueur depuis le 20/08/2026)",
+      url: "legifrance.gouv.fr/codes/article_lc/LEGIARTI000054724895",
     },
+
     assurance: {
-      keywords: ["assurance", "assuré"],
-      title: "🇫🇷 Défaut d'Assurance (Délit) — Art. L324-2",
+      keywords: ["assurance","assuré"],
+      title: "🇫🇷 Défaut d'assurance (délit) — Art. L324-2",
       content:
-        "Conduire sans assurance coûte jusqu'à <strong>3750€ d'amende</strong>. En cas d'accident, le Fonds de Garantie indemnise la victime mais <strong>vous réclamera le remboursement</strong>, potentiellement toute votre vie.",
-      source: "Légifrance — Art. L324-2 du Code de la Route",
+        "Faire rouler un véhicule à moteur sans assurance de responsabilité civile, <strong>même par négligence</strong>, est puni de <strong>3 750 € d'amende</strong>, avec des peines complémentaires possibles.",
+      source: "Légifrance — Art. L324-2 du Code de la route, en vigueur depuis le 20/08/2026",
       url: "legifrance.gouv.fr",
     },
+
     fuite: {
-      keywords: ["fuite", "obtempérer", "obtemperer"],
-      title: "🇫🇷 Refus d'Obtempérer / Délit de Fuite",
+      keywords: ["fuite","obtempérer","obtemperer"],
+      title: "🇫🇷 Refus d'obtempérer et délit de fuite — Art. L233-1 et L231-1",
       content:
-        "Cumuler ces délits entraîne des peines de <strong>prison fermes</strong>, des amendes colossales et une interdiction de passer le permis. Ne fuyez jamais un contrôle de police.",
-      source: "Légifrance — Art. L233-1 & L231-1 du Code de la Route",
-      url: "legifrance.gouv.fr",
+        "Ne pas s'arrêter quand un agent en uniforme l'ordonne : <strong>2 ans de prison et 15 000 € d'amende</strong>, et le permis peut être suspendu jusqu'à 3 ans (L233-1).<br>Ne pas s'arrêter après avoir causé un accident (délit de fuite) : <strong>3 ans de prison et 75 000 € d'amende</strong> (article 434-10 du Code pénal, repris par L231-1).",
+      source: "Légifrance — Art. L233-1 et L231-1 du Code de la route",
+      url: "legifrance.gouv.fr/codes/article_lc/LEGIARTI000054724469",
     },
+
     stationnement: {
-      keywords: ["stationn", "garé", "parking", "trottoir", "fourrière"],
-      title: "🇫🇷 Stationnement 2-Roues — Art. R417-10/11",
+      keywords: ["stationn","garé","parking","trottoir","fourrière"],
+      title: "🇫🇷 Stationnement d'un cyclomoteur — Art. R417-10 et R417-11",
       content:
-        "Sur un <strong>trottoir</strong> : toléré si le passage piéton (>1,50m) n'est pas entravé. Sur <strong>passage piéton/piste cyclable</strong> : 135€ + fourrière immédiate. Sur <strong>place auto</strong> : toléré si vous payez le stationnement.",
-      source: "Légifrance — Art. R417-10 et R417-11",
-      url: "legifrance.gouv.fr",
+        "<strong>Sur un trottoir</strong>, un cyclomoteur est en stationnement gênant : amende de la <strong>deuxième classe</strong> (R417-10).<br><strong>Sur un passage piéton, une piste ou bande cyclable</strong>, ou à moins de 5 m avant un passage piéton (hors emplacements marqués) : stationnement très gênant, amende de la <strong>quatrième classe</strong> (R417-11).<br>Dans les deux cas, la fourrière est possible si le conducteur est absent ou refuse de déplacer le véhicule.",
+      source: "Légifrance — Art. R417-10 et R417-11 du Code de la route",
+      url: "legifrance.gouv.fr/codes/article_lc/LEGIARTI000047794500",
     },
-    rgpd: {
-      keywords: [
-        "rgpd",
-        "gdpr",
-        "données personnelles",
-        "cnil",
-        "vie privée",
-      ],
-      title: "🇫🇷 RGPD — Règlement (UE) 2016/679",
-      content:
-        "La protection des données personnelles est régie par le <strong>RGPD</strong> (entré en vigueur le 25 mai 2018) et la <strong>Loi Informatique et Libertés</strong> (Loi n°78-17 du 6 janvier 1978). La CNIL est l'autorité de contrôle française.<br>Droits : Accès (Art.15), Rectification (Art.16), Effacement (Art.17), Portabilité (Art.20), Opposition (Art.21).",
-      source: "Légifrance & EUR-Lex — Règlement (UE) 2016/679",
-      url: "legifrance.gouv.fr | eur-lex.europa.eu",
-    },
-    retractation: {
-      keywords: [
-        "remboursement",
-        "rétractation",
-        "retractation",
-        "cgv",
-        "numérique",
-        "digital",
-      ],
-      title:
-        "🇫🇷 Droit de Rétractation (Contenu Numérique) — Art. L221-28",
-      content:
-        "Selon l'<strong>Article L221-28 (13°) du Code de la consommation</strong>, le droit de rétractation ne peut pas être exercé pour la fourniture d'un <strong>contenu numérique non fourni sur un support matériel</strong> dont l'exécution a commencé après accord préalable exprès du consommateur et renoncement exprès à son droit de rétractation. Les rapports d'expertise générés ne sont donc <strong>pas remboursables</strong>.",
-      source: "Légifrance — Art. L221-28 du Code de la Consommation",
-      url: "legifrance.gouv.fr",
-    },
+
     vice_cache: {
-      keywords: ["vice", "caché", "cache", "panne", "arnaque", "occasion"],
-      title: "🇫🇷 Garantie des Vices Cachés — Art. 1641 Code Civil",
+      keywords: ["vice","caché","cache","panne","arnaque","occasion"],
+      title: "🇫🇷 Vices cachés — Art. 1641 et 1648 Code civil",
       content:
-        "L'<strong>Article 1641 du Code civil</strong> précise que le vendeur est tenu de la garantie à raison des défauts cachés de la chose vendue qui la rendent impropre à l'usage auquel on la destine. L'acheteur a <strong>2 ans à compter de la découverte du vice</strong> pour agir.",
-      source: "Légifrance — Art. 1641 du Code Civil",
-      url: "legifrance.gouv.fr",
-    },
-    accident_assurance: {
-      keywords: [
-        "accident",
-        "constat",
-        "sinistre",
-        "indemnisation",
-        "badinter",
-      ],
-      title: "🇫🇷 Indemnisation des Victimes (Loi Badinter)",
-      content:
-        "La <strong>Loi n° 85-677 du 5 juillet 1985 (Loi Badinter)</strong> vise à améliorer la situation des victimes d'accidents de la circulation et à accélérer les procédures d'indemnisation. Si vous n'êtes pas responsable, votre assureur doit vous indemniser intégralement de vos préjudices corporels et matériels.",
-      source: "Légifrance — Loi Badinter",
-      url: "legifrance.gouv.fr",
+        "Le vendeur doit sa garantie pour les défauts cachés qui rendent la chose impropre à son usage, ou qui le diminuent au point que l'acheteur ne l'aurait pas achetée, ou l'aurait payée moins cher (art. 1641).<br>L'acheteur doit agir dans les <strong>2 ans</strong> après la découverte du vice (art. 1648).",
+      source: "Légifrance — Art. 1641 et 1648 du Code civil",
+      url: "legifrance.gouv.fr/codes/article_lc/LEGIARTI000020466328",
     },
   },
 };
