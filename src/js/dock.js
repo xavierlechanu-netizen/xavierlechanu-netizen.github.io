@@ -22,7 +22,6 @@ import { goldOnly } from './gold-gate.js';
     { id: 'garage', icon: 'fa-motorcycle', color: '#00d2ff', label: 'Garage Virtuel', action: () => { if(window.VirtualGarage) window.VirtualGarage.openUI(); } },
     { id: 'convoy', icon: 'fa-people-group', color: '#00e676', label: 'Cortège (balade en groupe)', action: () => { if(window.CortegeSystem) window.CortegeSystem.showModal(); } }, // convoi et cortège fusionnés le 24/11/2026
     { id: 'social', bientot: true, icon: 'fa-ghost', color: '#99aab5', label: 'Radar Social', action: () => { if(window.socialRadarManager) window.socialRadarManager.toggleRadar(); } },
-    { id: 'obd', icon: 'fa-bluetooth', iconPrefix: 'fa-brands', color: '#ffaa00', label: 'OBD-II Scanner', action: () => { if(window.ScreenManager) window.ScreenManager.open('obd-hud-screen'); else if(window.obdManager) window.obdManager.connect(); } },
     { id: 'blackbox', icon: 'fa-microchip', color: '#ff3333', label: 'Boîte Noire', action: () => { if(window.ScreenManager) window.ScreenManager.open('blackbox-ui-panel'); } },
     { id: 'wallet', icon: 'fa-store', color: '#b700ff', label: 'Marketplace mon50cc', action: () => { if(typeof window.openMarketplaceCheck === 'function') window.openMarketplaceCheck(); } },
     { id: 'profile', icon: 'fa-user-circle', color: '#00ff88', label: 'Mon Profil', action: () => { window.location.href = 'profile.html'; } },
