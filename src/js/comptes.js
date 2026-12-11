@@ -6,7 +6,7 @@
  *   await comptes.seConnecter(email, motDePasse);
  *   await comptes.seDeconnecter();
  */
-import { CONFIG, auth } from './config.js';
+import { auth } from './config.js';
 import { backendMode } from './backend.js';
 import { sovereignSession } from './sovereign.js';
 import { createComptes, comptesErrorMessage } from './comptes-core.js';
@@ -15,7 +15,8 @@ export const comptes = createComptes({
   mode: backendMode('comptes'),
   firebaseAuth: auth,
   sovereign: sovereignSession,
-  pontFirebase: CONFIG.PONT_FIREBASE !== false,
+  // Firebase n'est plus chargé (11/12/2026) : jamais de session Firebase en plus de la session souveraine
+  pontFirebase: false,
 });
 
 if (comptes.mode === 'SOVEREIGN') {

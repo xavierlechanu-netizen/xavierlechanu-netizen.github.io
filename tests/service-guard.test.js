@@ -10,7 +10,7 @@ const path = require("path");
 const code = fs.readFileSync(path.join(__dirname, "../src/js/service-guard.js"), "utf8").replace(/^export /gm, "");
 // Même méthode que les autres tests du projet pour charger un module ES sans transpilation
 // eslint-disable-next-line no-new-func
-const M = new Function(`${code}; return { installServiceGuard, installFirestorePause, ServiceIndisponibleError, MESSAGE_SERVICE_INDISPONIBLE, MESSAGE_BIENTOT_DISPONIBLE };`)();
+const M = new Function(`${code}; return { installServiceGuard, createFirebaseArret, ServiceIndisponibleError, MESSAGE_SERVICE_INDISPONIBLE, MESSAGE_BIENTOT_DISPONIBLE };`)();
 
 function fausseFenetre() {
   const appels = [];
@@ -57,68 +57,41 @@ describe("Interrupteur des services serveur", () => {
   });
 });
 
-describe("Collections Firestore en pause (fonctions « Bientôt disponible »)", () => {
-  // Fausses classes du SDK compat : on vérifie qu'aucun appel n'atteint le vrai Firestore
-  function fauxFirestore() {
-    const vraies = [];
-    class DocumentReference { collection(nom) { vraies.push(`sous:${nom}`); return { vraie: nom }; } }
-    class Firestore {
-      collection(nom) { vraies.push(nom); return { vraie: nom, doc: () => new DocumentReference() }; }
-      collectionGroup(nom) { vraies.push(`groupe:${nom}`); return { vraie: nom }; }
-    }
-    return { vraies, ns: { Firestore, DocumentReference } };
-  }
-
-  test("collection en pause : lectures vides, écritures refusées, rien vers Firestore", async () => {
-    const { vraies, ns } = fauxFirestore();
-    expect(M.installFirestorePause(ns, ["crews", "trips"])).toBe(true);
-    const db = new ns.Firestore();
-
+describe("Firebase plus chargé : remplaçant qui ne contacte personne", () => {
+  test("Firestore : lectures vides, écritures refusées avec « Bientôt disponible »", async () => {
+    const db = M.createFirebaseArret().firestore();
     const snap = await db.collection("crews").where("a", "==", 1).orderBy("b").limit(3).get();
     expect(snap).toMatchObject({ empty: true, size: 0, docs: [] });
-    const doc = await db.collection("crews").doc("x").get();
+    const doc = await db.collection("users").doc("u").collection("trips").doc("t").get();
     expect(doc.exists).toBe(false);
     expect(doc.data()).toBeUndefined();
-
     const recu = await new Promise((resolve) => {
-      const stop = db.collection("crews").onSnapshot((s) => resolve(s));
+      const stop = db.collection("hazards").onSnapshot((x) => resolve(x));
       expect(typeof stop).toBe("function");
     });
     expect(recu.docChanges()).toEqual([]);
-
-    await expect(db.collection("crews").add({})).rejects.toThrow(/Bientôt disponible/);
-    await expect(db.collection("crews").doc("x").set({})).rejects.toMatchObject({ indisponible: true });
-    await expect(db.collection("crews").doc("x").collection("messages").doc("m").update({})).rejects.toThrow(M.MESSAGE_BIENTOT_DISPONIBLE);
-
-    // Sous-collection en pause sous une collection active (users/{uid}/trips)
-    const trajets = await db.collection("users").doc("u").collection("trips").orderBy("t").get();
-    expect(trajets.empty).toBe(true);
-    expect(db.collectionGroup("crews").get).toBeDefined();
-
-    expect(vraies).toEqual(["users"]);
+    await expect(db.collection("users").doc("u").set({})).rejects.toThrow(M.MESSAGE_BIENTOT_DISPONIBLE);
+    await expect(db.collection("crews").add({})).rejects.toMatchObject({ indisponible: true });
+    await expect(db.batch().commit()).rejects.toThrow(/Bientôt disponible/);
+    await expect(db.runTransaction(async () => {})).rejects.toThrow(/Bientôt disponible/);
   });
 
-  test("les autres collections passent normalement", () => {
-    const { vraies, ns } = fauxFirestore();
-    M.installFirestorePause(ns, ["crews"]);
-    expect(new ns.Firestore().collection("users")).toMatchObject({ vraie: "users" });
-    expect(vraies).toEqual(["users"]);
+  test("connexion Firebase impossible ; currentUser modifiable (comptes.js y met le pilote du serveur)", async () => {
+    const fb = M.createFirebaseArret();
+    const auth = fb.auth();
+    expect(auth.currentUser).toBeNull();
+    expect(await new Promise((resolve) => auth.onAuthStateChanged(resolve))).toBeNull();
+    await expect(auth.signInWithEmailAndPassword("a@b.fr", "x")).rejects.toThrow(M.MESSAGE_SERVICE_INDISPONIBLE);
+    await expect(auth.signOut()).resolves.toBeUndefined();
+    Object.defineProperty(auth, "currentUser", { configurable: true, get: () => ({ uid: "pilote" }) });
+    expect(fb.auth().currentUser).toEqual({ uid: "pilote" });
+    await expect(fb.app().functions("europe-west1").httpsCallable("x")({})).rejects.toThrow(M.ServiceIndisponibleError);
+    expect(fb.firestore.FieldValue.serverTimestamp()).toBeInstanceOf(Date);
   });
 
-  test("config.js : jamais en pause les collections qui ont des données ni la sécurité", () => {
+  test("config.js ne charge plus Firebase et prend le remplaçant", () => {
     const config = fs.readFileSync(path.join(__dirname, "../src/js/config.js"), "utf8");
-    expect(config).toMatch(/installFirestorePause\(firebase\.firestore, CONFIG\.COLLECTIONS_EN_PAUSE\)/);
-    const liste = config.match(/COLLECTIONS_EN_PAUSE: \[([\s\S]*?)\]/)[1].match(/"[a-z_]+"/g).map((s) => s.slice(1, -1));
-    expect(liste.length).toBeGreaterThan(20);
-    const aGarder = [
-      // Comptage du 23/11/2026 : collections avec des données
-      "crash_reports", "nexus_improvement_reports", "facebook_daily_runs", "users", "auth_logs", "presence",
-      "usernames", "rate_limits", "moods", "config", "hazards", "nexus_suggestions",
-      // Sécurité : SOS communautaire et cortège (décision de Xavier attendue)
-      "sos_alerts", "helpers", "cortege_sessions", "members", "convoys", "positions",
-      // Liste d'attente de la Boîte Noire (inscriptions sans compte)
-      "blackbox_waitlist",
-    ];
-    for (const nom of aGarder) expect(liste).not.toContain(nom);
+    expect(config).not.toMatch(/from 'firebase|import 'firebase/);
+    expect(config).toMatch(/const firebase = createFirebaseArret\(\);/);
   });
 });

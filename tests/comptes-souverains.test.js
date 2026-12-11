@@ -469,8 +469,9 @@ describe("Appli : chaque porte d'entrée passe par l'interrupteur", () => {
     expect(config).toMatch(/BACKEND_MODE:\s*\{\s*comptes:\s*"SOVEREIGN"/);
   });
 
-  test("pont Firebase coupé le 24/11/2026 : éteint par défaut, firebase.auth().currentUser = le pilote du serveur", () => {
-    expect(read("config.js")).toMatch(/PONT_FIREBASE:\s*import\.meta\.env\?\.VITE_PONT_FIREBASE === "1"/);
+  test("pont Firebase coupé (24/11/2026), Firebase plus chargé (11/12/2026) : firebase.auth().currentUser = le pilote du serveur", () => {
+    expect(read("comptes.js")).toMatch(/pontFirebase: false/);
+    expect(read("config.js")).not.toMatch(/from 'firebase|import 'firebase/);
     expect(read("comptes.js")).toMatch(/defineProperty\(auth, 'currentUser'[^)]*\)?[^;]*utilisateurActuel\(\)/);
   });
 });

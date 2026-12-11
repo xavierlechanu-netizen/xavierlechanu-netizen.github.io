@@ -47,11 +47,10 @@ export function installServiceGuard({ win, firebaseNs, actif }) {
 }
 
 /**
- * Collections Firestore en pause (24/11/2026) : les fonctions dont les collections sont vides
- * (équipes, territoires, troc, roadbooks, parrainage, carnet d'entretien…) passent en
- * « Bientôt disponible » au lieu d'être portées sur le serveur souverain. Liste : CONFIG
- * (config.js). Pour ces collections, aucune requête ne part vers Firestore :
- * les lectures rendent « rien », les écritures échouent avec le message ci-dessous.
+ * Firebase n'est plus chargé par le site (11/12/2026) : Firestore est fermé (règles « tout refusé »
+ * depuis le 24/11/2026) et les comptes, points et paiements sont sur le serveur souverain.
+ * À sa place, un objet de même forme qui ne contacte personne, pour le vieux code encore présent :
+ * lectures Firestore vides, écritures refusées avec ce message, aucune connexion Firebase.
  */
 export const MESSAGE_BIENTOT_DISPONIBLE =
   "Bientôt disponible : cette fonction revient dès qu'elle sera installée sur nos serveurs en France.";
@@ -83,23 +82,35 @@ function referenceEnPause() {
   return ref;
 }
 
-/**
- * Met en pause des collections (et sous-collections, par leur nom) pour tout le SDK Firestore compat.
- * @param {object} firestoreNs  firebase.firestore (les classes Firestore et DocumentReference)
- * @param {string[]} collections
- */
-export function installFirestorePause(firestoreNs, collections) {
-  const enPause = new Set(collections || []);
-  if (!firestoreNs || !enPause.size) return false;
-  const filtrer = (proto, methode) => {
-    if (!proto || typeof proto[methode] !== "function") return;
-    const origine = proto[methode];
-    proto[methode] = function (chemin, ...reste) {
-      return enPause.has(String(chemin).split("/")[0]) ? referenceEnPause() : origine.call(this, chemin, ...reste);
-    };
+/** Remplaçant de firebase (compat) : firebase.firestore(), firebase.auth(), firebase.functions(). */
+export function createFirebaseArret() {
+  const refus = (message) => () => Promise.reject(new ServiceIndisponibleError(message));
+  const db = {
+    collection: referenceEnPause,
+    collectionGroup: referenceEnPause,
+    doc: referenceEnPause,
+    batch: () => ({ set() {}, update() {}, delete() {}, commit: refus(MESSAGE_BIENTOT_DISPONIBLE) }),
+    runTransaction: refus(MESSAGE_BIENTOT_DISPONIBLE),
+    useEmulator() {},
   };
-  filtrer(firestoreNs.Firestore && firestoreNs.Firestore.prototype, "collection");
-  filtrer(firestoreNs.Firestore && firestoreNs.Firestore.prototype, "collectionGroup");
-  filtrer(firestoreNs.DocumentReference && firestoreNs.DocumentReference.prototype, "collection");
-  return true;
+  // currentUser est redirigé vers le pilote du serveur souverain par comptes.js
+  const auth = {
+    currentUser: null,
+    onAuthStateChanged(suite) {
+      if (typeof suite === "function") Promise.resolve().then(() => suite(null));
+      return () => {};
+    },
+    signOut: () => Promise.resolve(),
+    signInWithEmailAndPassword: refus(),
+    createUserWithEmailAndPassword: refus(),
+    signInWithCustomToken: refus(),
+    useEmulator() {},
+  };
+  const functions = () => ({ httpsCallable: () => refus(), useEmulator() {} });
+  // Valeurs spéciales des écritures : jamais envoyées, toute écriture est refusée
+  const firestore = Object.assign(() => db, {
+    FieldValue: { serverTimestamp: () => new Date(), increment: (n) => n, delete: () => null },
+    Timestamp: { fromMillis: (ms) => new Date(ms), now: () => new Date() },
+  });
+  return { apps: [], initializeApp() {}, app: () => ({ functions }), functions, firestore, auth: () => auth };
 }

@@ -5,7 +5,7 @@
  *   "FIREBASE"  : comme avant (Firebase Auth / Firestore) ;
  *   "SOVEREIGN" : serveur souverain (api.mon50ccetmoi.com, sovereign-core/).
  * Une seule valeur ("SOVEREIGN") vaut pour tous les domaines. Valeur absente ou inconnue : "FIREBASE".
- * Retour arrière : remettre "FIREBASE" dans config.js et republier le site.
+ * Plus de retour arrière vers "FIREBASE" : le site ne charge plus Firebase depuis le 11/12/2026.
  *
  * Essai sur un seul téléphone, avant de basculer tout le monde : ouvrir une page du site avec
  * « ?essai-souverain=comptes » (plusieurs domaines : « comptes,dangers »). Le choix est gardé sur ce
