@@ -1,6 +1,6 @@
 /**
- * Parcours complet du portail assureur (src/assureur.html + src/js/assureur.js), avec Firebase et
- * Revolut simulés : connexion, entreprise (SIREN), recherche du dossier, paiement, rapport scellé.
+ * Parcours complet du portail assureur (src/assureur.html + src/js/assureur.js), avec le serveur
+ * souverain et Revolut simulés : connexion, entreprise (SIREN), recherche du dossier, paiement, rapport scellé.
  * Point clé : le rapport ne s'affiche qu'une fois le paiement confirmé par le serveur.
  */
 const fs = require("fs");
@@ -49,43 +49,31 @@ function setup({ profile = AXA, preview, sealed } = {}) {
     }),
   };
 
-  const permissionDenied = Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
-  const db = {
-    collection: (name) => ({
-      doc: (id) => ({
-        get: async () => {
-          if (name === "litigation_proposals") {
-            // Règles Firestore : lisible seulement après paiement (unlocked_for)
-            if (!server.paid || !sealed || id !== CODE) throw permissionDenied;
-            return { exists: true, data: () => ({ ...sealed, unlocked_for: [USER.uid] }) };
-          }
-          const data = name === "litigation_previews" && id === CODE ? preview : undefined;
-          return { exists: Boolean(data), data: () => data };
-        },
-      }),
-    }),
-  };
-
-  const callables = {
-    getInsurerProfile: jest.fn(async () => ({ data: profile })),
-    registerInsurerProfile: jest.fn(async ({ siren }) => ({ data: { name: "ENTREPRISE VÉRIFIÉE", siren } })),
-  };
-  const firebase = { app: () => ({ functions: () => ({ httpsCallable: (n) => callables[n] }) }) };
-  const authFetch = jest.fn(async () => ({ order_token: "tok_123", order_id: "ord_1" }));
+  // Serveur souverain : le rapport (report) n'est renvoyé qu'après paiement ; dossier inconnu ou expiré = 404
+  const notFound = Object.assign(new Error("Dossier introuvable ou expiré."), { status: 404 });
+  const authFetch = jest.fn(async (name, opts = {}) => {
+    if (name === "getInsurerProfile") return profile;
+    if (name === "registerInsurerProfile") return { name: "ENTREPRISE VÉRIFIÉE", siren: opts.body.siren };
+    if (name === "getLitigationCase") {
+      if (!preview || opts.query.code !== CODE) throw notFound;
+      return server.paid && sealed ? { ...preview, report: sealed } : preview;
+    }
+    return { order_token: "tok_123", order_id: "ord_1" };
+  });
 
   let popup = null;
   window.RevolutCheckout = jest.fn(async () => ({ payWithPopup: (opts) => { popup = opts; } }));
   window.confirm = jest.fn(() => true);
 
   const comptes = createComptes({ mode: "FIREBASE", firebaseAuth: auth, sovereign: null });
-  new Function("db", "auth", "firebase", "registerAction", "authFetch", "comptes", "onAuthChange", "comptesErrorMessage",
+  new Function("auth", "registerAction", "authFetch", "comptes", "onAuthChange", "comptesErrorMessage",
     `${REPORTS}\n${PORTAL}`)(
-    db, auth, firebase, (name, fn) => { actions[name] = fn; }, authFetch,
+    auth, (name, fn) => { actions[name] = fn; }, authFetch,
     comptes, (cb) => comptes.onAuthChange(cb), comptesErrorMessage,
   );
   authCallback(null); // Firebase signale l'état de connexion au chargement
 
-  return { actions, auth, callables, authFetch, server, popup: () => popup };
+  return { actions, auth, authFetch, server, popup: () => popup };
 }
 
 async function signIn(ctx) {
@@ -103,10 +91,11 @@ async function search(ctx, code = CODE) {
 
 const PREVIEW = {
   caseCode: CODE,
-  dateLabel: "07/11/2026 18:42",
-  severityLabel: "Choc modéré",
+  impactAt: "2026-11-07T17:42:00.000Z",
+  signedByUnit: true,
+  frameCount: 600,
   recommendedReport: "INTERMEDIAIRE",
-  expiresAt: Date.now() + 3600 * 1000,
+  paid: false,
 };
 const SEALED = {
   caseCode: CODE,
@@ -173,18 +162,11 @@ describe("Recherche du dossier", () => {
     expect(visible("case-preview")).toBe(false);
   });
 
-  test("dossier introuvable", async () => {
+  test("dossier introuvable ou expiré (le serveur répond 404 dans les deux cas)", async () => {
     const ctx = setup({ preview: PREVIEW });
     await signIn(ctx);
     await search(ctx, "LITIGE-ZZZZ-ZZZZ-ZZZZ-ZZZZ");
-    expect($("search-status").textContent).toMatch(/introuvable/);
-  });
-
-  test("code expiré", async () => {
-    const ctx = setup({ preview: { ...PREVIEW, expiresAt: Date.now() - 1 } });
-    await signIn(ctx);
-    await search(ctx);
-    expect($("search-status").textContent).toMatch(/expiré/);
+    expect($("search-status").textContent).toMatch(/introuvable ou expiré/);
     expect(visible("case-preview")).toBe(false);
   });
 
@@ -194,7 +176,9 @@ describe("Recherche du dossier", () => {
     await search(ctx, "litige-ab2c-d3ef-gh4j-k5lm");
     expect($("input-case-code").value).toBe(CODE);
     expect(visible("case-preview")).toBe(true);
-    expect($("preview-severity").textContent).toBe("Choc modéré");
+    expect($("preview-severity").textContent).toBe("Accident signé par le boîtier, scellé sur notre serveur");
+    expect($("preview-date").textContent).toBe(new Date(PREVIEW.impactAt).toLocaleString("fr-FR"));
+
     expect($("preview-recommended").textContent).toBe("Rapport Approfondi");
 
     const cards = [...document.querySelectorAll("#report-options .report-card")];
@@ -211,6 +195,13 @@ describe("Recherche du dossier", () => {
     expect(document.querySelector(".report-card.selected").textContent).toMatch(/Expertise complète/);
     expect($("btn-pay").textContent).toBe("Payer 239,99 € TTC avec Revolut");
   });
+
+  test("heure du choc inconnue (pas de GPS) : dit comme tel, avec l'heure de réception", async () => {
+    const ctx = setup({ preview: { ...PREVIEW, impactAt: null, receivedAt: "2026-11-07T17:45:00.000Z" } });
+    await signIn(ctx);
+    await search(ctx);
+    expect($("preview-date").textContent).toMatch(/^Heure du choc inconnue \(pas de signal GPS\) ; reçu par le serveur le /);
+  });
 });
 
 describe("Entreprise (SIREN)", () => {
@@ -226,12 +217,13 @@ describe("Entreprise (SIREN)", () => {
     $("company-billing-email").value = "factures@assureur.fr";
     await ctx.actions.registerCompany();
     expect($("company-status").textContent).toMatch(/9 chiffres/);
-    expect(ctx.callables.registerInsurerProfile).not.toHaveBeenCalled();
+    expect(ctx.authFetch).not.toHaveBeenCalledWith("registerInsurerProfile", expect.anything());
 
     $("company-siren").value = "123 456 789";
     await ctx.actions.registerCompany();
     await flush();
-    expect(ctx.callables.registerInsurerProfile).toHaveBeenCalledWith({ siren: "123456789", billingEmail: "factures@assureur.fr" });
+    expect(ctx.authFetch).toHaveBeenCalledWith("registerInsurerProfile",
+      { method: "POST", body: { siren: "123456789", billingEmail: "factures@assureur.fr" } });
     expect(visible("company-form")).toBe(false);
     expect($("btn-pay").disabled).toBe(false);
   });
@@ -278,7 +270,7 @@ describe("Paiement et rapport", () => {
     await search(ctx);
     window.confirm.mockReturnValueOnce(false);
     await ctx.actions.payReport();
-    expect(ctx.authFetch).not.toHaveBeenCalled();
+    expect(ctx.authFetch).not.toHaveBeenCalledWith("createRevolutOrder", expect.anything());
   });
 
   test("paiement annulé dans Revolut : bouton réactivé, rien de débloqué", async () => {

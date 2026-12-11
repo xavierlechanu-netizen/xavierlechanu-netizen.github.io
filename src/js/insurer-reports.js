@@ -1,6 +1,6 @@
 /**
  * Rapports de sinistre vendus aux assureurs : offres, codes de dossier et contenu du rapport scellé.
- * Fonctions pures, partagées par le portail assureur (assureur.html) et l'app (insurance-portal.js).
+ * Fonctions pures du portail assureur (assureur.html).
  *
  * Les prix doivent rester identiques à functions/api/payments-catalog.js, qui fixe le montant
  * réellement encaissé : tests/insurer-reports.test.js échoue s'ils divergent.
@@ -38,16 +38,6 @@ export function normalizeCaseCode(input) {
   if (typeof input !== "string") return null;
   const code = input.replace(/\s+/g, "").toUpperCase();
   return /^LITIGE-[A-Z0-9-]{4,57}$/.test(code) ? code : null;
-}
-
-/** Un aperçu de dossier est valable 72 h après sa création par le pilote. */
-export function isPreviewExpired(preview, now = Date.now()) {
-  return typeof preview?.expiresAt === "number" && now > preview.expiresAt;
-}
-
-/** Vrai si cet utilisateur a payé le rapport (le serveur l'ajoute à unlocked_for). */
-export function hasPaidAccess(caseData, uid) {
-  return Boolean(uid) && Array.isArray(caseData?.unlocked_for) && caseData.unlocked_for.includes(uid);
 }
 
 function formatDate(value) {

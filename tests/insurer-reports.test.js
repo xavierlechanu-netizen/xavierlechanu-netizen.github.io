@@ -16,8 +16,7 @@ const read = (f) => fs.readFileSync(path.join(SRC, f), "utf8");
 // Module ESM (navigateur) : on retire les "export" pour l'évaluer ici
 const R = new Function(
   `${read("js/insurer-reports.js").replace(/^export (const|function) /gm, "$1 ")}
-   return { VAT_RATE, OFFERS, offerByCode, ttcCents, formatEuros, normalizeCaseCode,
-            isPreviewExpired, hasPaidAccess, sealedReportRows };`,
+   return { VAT_RATE, OFFERS, offerByCode, ttcCents, formatEuros, normalizeCaseCode, sealedReportRows };`,
 )();
 
 describe("Offres : prix identiques au catalogue du serveur", () => {
@@ -38,14 +37,6 @@ describe("Offres : prix identiques au catalogue du serveur", () => {
     expect(R.formatEuros(4999)).toBe("49,99");
     expect(R.formatEuros(R.ttcCents(19999))).toBe("239,99");
   });
-
-  test("l'écran assureur de l'app affiche les mêmes prix HT et TTC", () => {
-    const screen = read("public/screens/insurer-portal-screen.html");
-    for (const offer of R.OFFERS) {
-      expect(screen).toContain(`${R.formatEuros(offer.htCents)} € HT`);
-      expect(screen).toContain(`${R.formatEuros(R.ttcCents(offer.htCents))} € TTC`);
-    }
-  });
 });
 
 describe("Code de dossier", () => {
@@ -65,22 +56,6 @@ describe("Code de dossier", () => {
       expect(R.normalizeCaseCode(input)).toBeNull();
     },
   );
-});
-
-describe("Aperçu et accès payé", () => {
-  test("aperçu expiré après expiresAt", () => {
-    expect(R.isPreviewExpired({ expiresAt: 1000 }, 999)).toBe(false);
-    expect(R.isPreviewExpired({ expiresAt: 1000 }, 1001)).toBe(true);
-    expect(R.isPreviewExpired({}, 1001)).toBe(false);
-  });
-
-  test("seul un acheteur listé dans unlocked_for a accès", () => {
-    const data = { unlocked_for: ["insurer9"] };
-    expect(R.hasPaidAccess(data, "insurer9")).toBe(true);
-    expect(R.hasPaidAccess(data, "curious7")).toBe(false);
-    expect(R.hasPaidAccess(data, undefined)).toBe(false);
-    expect(R.hasPaidAccess({}, "insurer9")).toBe(false);
-  });
 });
 
 describe("Rapport scellé", () => {
@@ -150,10 +125,10 @@ describe("Page assureur.html : aucun bouton mort, aucune simulation", () => {
     expect(all).not.toMatch(/Math\.random/);
   });
 
-  test("le rapport n'est lu qu'à travers les règles Firestore (accès payé)", () => {
-    expect(js).toMatch(/collection\("litigation_proposals"\)/);
-    expect(js).toMatch(/hasPaidAccess\(/);
+  test("le dossier n'est lu que par le serveur (accès payé vérifié là-bas), plus par Firestore", () => {
+    expect(js).toMatch(/authFetch\("getLitigationCase"/);
     expect(js).toMatch(/authFetch\("createRevolutOrder"/);
+    expect(js).not.toMatch(/collection\(|httpsCallable/);
   });
 
   test("aucun prix écrit en dur dans la page (ils viennent du catalogue partagé)", () => {

@@ -1,11 +1,12 @@
 // Portail assureur (assureur.html) : connexion, recherche d'un dossier par son code, vérification
 // de l'entreprise par SIREN, paiement Revolut et lecture du rapport scellé.
 //
-// Rien n'est simulé : le rapport n'est lisible qu'une fois le paiement confirmé par le serveur
-// (webhook Revolut → unlocked_for), et les règles Firestore refusent la lecture avant.
+// Tout passe par le serveur souverain (/api/v1/insurer/*, depuis le 11/12/2026) : il ne renvoie
+// qu'un aperçu, sans rien qui identifie le conducteur. Le rapport payé (champ report) reste à faire :
+// la vente des rapports n'est pas encore ouverte et le serveur refuse la commande.
 // Remplace une ancienne page de démonstration (faux dossier chiffré, « paiement » validé au bout
 // de 2 s, clé de démo écrite dans le code), retirée le 8/11/2026.
-import { db, auth, firebase } from "./config.js";
+import { auth } from "./config.js";
 import { registerAction } from "./actionRegistry.js";
 import { comptes, onAuthChange, comptesErrorMessage } from "./comptes.js";
 import { authFetch } from "./api-client.js";
@@ -15,8 +16,6 @@ import {
   ttcCents,
   formatEuros,
   normalizeCaseCode,
-  isPreviewExpired,
-  hasPaidAccess,
   sealedReportRows,
 } from "./insurer-reports.js";
 
@@ -41,10 +40,6 @@ function setStatus(id, text, kind = "info") {
   if (!el) return;
   el.textContent = text || "";
   el.className = `status-msg ${text ? kind : ""}`.trim();
-}
-
-function functions() {
-  return firebase.app().functions("europe-west1");
 }
 
 // ──────────────────────────────────────────────
@@ -116,8 +111,8 @@ function renderCompany() {
 
 async function loadCompany() {
   try {
-    const res = await functions().httpsCallable("getInsurerProfile")();
-    state.company = res.data && res.data.registered ? res.data : null;
+    const res = await authFetch("getInsurerProfile", { method: "GET" });
+    state.company = res && res.registered ? res : null;
   } catch (err) {
     console.warn("[Assureur] Profil entreprise indisponible :", err);
     state.company = null;
@@ -138,9 +133,9 @@ async function registerCompany() {
   }
   setStatus("company-status", "Vérification dans l'annuaire officiel des entreprises…");
   try {
-    const res = await functions().httpsCallable("registerInsurerProfile")({ siren, billingEmail });
-    state.company = res.data;
-    setStatus("company-status", `Entreprise vérifiée : ${res.data.name}.`, "success");
+    const res = await authFetch("registerInsurerProfile", { method: "POST", body: { siren, billingEmail } });
+    state.company = res;
+    setStatus("company-status", `Entreprise vérifiée : ${res.name}.`, "success");
     renderCompany();
   } catch (err) {
     setStatus("company-status", err?.message || "Vérification de l'entreprise impossible.", "error");
@@ -151,15 +146,19 @@ async function registerCompany() {
 // 3. Recherche du dossier
 // ──────────────────────────────────────────────
 
-/** Lit le dossier complet si cet assureur l'a déjà payé, sinon null (lecture refusée avant). */
-async function readPaidCase(code) {
+/** Dossier vu par le serveur : aperçu, et rapport (report) seulement s'il a été payé par ce compte. null si introuvable. */
+async function fetchCase(code) {
   try {
-    const doc = await db.collection("litigation_proposals").doc(code).get();
-    if (doc.exists && hasPaidAccess(doc.data(), auth.currentUser?.uid)) return doc.data();
-  } catch (e) {
-    // Refus des règles Firestore : rapport pas encore payé par ce compte
+    return await authFetch("getLitigationCase", { method: "GET", query: { code } });
+  } catch (err) {
+    if (err?.status === 404) return null;
+    throw err;
   }
-  return null;
+}
+
+async function readPaidCase(code) {
+  const res = await fetchCase(code).catch(() => null);
+  return res?.report || null;
 }
 
 async function searchCase() {
@@ -174,28 +173,23 @@ async function searchCase() {
   $("input-case-code").value = code;
   setStatus("search-status", "Recherche du dossier…");
 
-  const paid = await readPaidCase(code);
-  if (paid) {
-    setStatus("search-status", "Vous avez déjà acheté ce rapport.", "success");
-    renderReport(paid);
-    return;
-  }
-
   let preview;
   try {
-    const doc = await db.collection("litigation_previews").doc(code).get();
-    preview = doc.exists ? doc.data() : null;
+    preview = await fetchCase(code);
   } catch (err) {
     console.error("[Assureur] Lecture du dossier :", err);
-    setStatus("search-status", "Erreur de connexion à la base. Réessayez.", "error");
+    setStatus("search-status", err?.status === 429 ? "Trop de recherches. Réessayez dans quelques minutes."
+      : "Erreur de connexion au serveur. Réessayez.", "error");
     return;
   }
   if (!preview) {
-    setStatus("search-status", "Dossier introuvable. Vérifiez le code transmis par le conducteur.", "error");
+    setStatus("search-status",
+      "Dossier introuvable ou expiré (un code est valable 72 h). Vérifiez le code transmis par le conducteur.", "error");
     return;
   }
-  if (isPreviewExpired(preview)) {
-    setStatus("search-status", "Code expiré (valable 72 h). Le conducteur doit en générer un nouveau depuis son application.", "error");
+  if (preview.report) {
+    setStatus("search-status", "Vous avez déjà acheté ce rapport.", "success");
+    renderReport(preview.report);
     return;
   }
 
@@ -208,8 +202,9 @@ async function searchCase() {
 
 function renderPreview() {
   const p = state.preview;
-  $("preview-date").textContent = p.dateLabel || "—";
-  $("preview-severity").textContent = p.severityLabel || "—";
+  $("preview-date").textContent = p.impactAt ? new Date(p.impactAt).toLocaleString("fr-FR")
+    : p.receivedAt ? `Heure du choc inconnue (pas de signal GPS) ; reçu par le serveur le ${new Date(p.receivedAt).toLocaleString("fr-FR")}` : "—";
+  $("preview-severity").textContent = p.signedByUnit ? "Accident signé par le boîtier, scellé sur notre serveur" : "—";
   $("preview-recommended").textContent = offerByCode(p.recommendedReport)?.label || "—";
   renderOffers();
   show("case-preview", true);
