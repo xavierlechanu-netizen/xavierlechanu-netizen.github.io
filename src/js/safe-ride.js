@@ -5,7 +5,9 @@ import { registerAction } from './actionRegistry.js';
 window.SafeRide = {
   checkWeatherForRoute: async function (lat, lng) {
     try {
-      // Open-Meteo, modèle « meteofrance_seamless » : le modèle par défaut disait
+      // Open-Meteo, modèle « meteofrance_seamless » = prévisions Météo-France ARPEGE + AROME (AROME en
+      // France, ARPEGE ailleurs ; source : https://open-meteo.com/en/docs/meteofrance-api, lue le 11/12/2026).
+      // Prévision, pas une mesure. Le modèle par défaut disait
       // « couvert » à Firminy sous la bruine (11/12/2026) ; celui-ci donnait la bruine (code 51)
       // Position arrondie à ~1 km : la météo n'a pas besoin de plus (RGPD, minimisation)
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${Number(lat).toFixed(2)}&longitude=${Number(lng).toFixed(2)}&current_weather=true&models=meteofrance_seamless`;
