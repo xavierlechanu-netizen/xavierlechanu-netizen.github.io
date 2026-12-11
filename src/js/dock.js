@@ -33,7 +33,6 @@ import { goldOnly } from './gold-gate.js';
     { id: 'insurance', icon: 'fa-file-contract', color: '#00d2ff', label: 'Assurance', action: () => { window.location.href = 'insurance.html'; } },
     { id: 'trophy', icon: 'fa-trophy', color: '#ffb703', label: 'Classement', action: () => { if(window.ScreenManager) window.ScreenManager.open('leaderboard-modal'); else if(typeof window.showLeaderboard === 'function') window.showLeaderboard(); } },
     { id: 'security', icon: 'fa-shield-halved', color: '#10a37f', label: 'Sécurité & RGPD', action: () => { if(window.ScreenManager) window.ScreenManager.open('security-settings-screen'); } },
-    { id: 'sentry', icon: 'fa-lock', color: '#ff3333', label: 'Mode Sentinelle', action: () => { if(window.AntiTheft) window.AntiTheft.toggleSentryMode(); } },
   ];
 
   const DOCK_FEATURE_BUTTONS = [

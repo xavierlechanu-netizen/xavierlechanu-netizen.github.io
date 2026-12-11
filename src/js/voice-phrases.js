@@ -114,9 +114,6 @@ export const PHRASES = {
   "Vous roulez depuis 45 minutes. Attention à la fatigue, envisagez une pause bientôt.": { en: "You have been riding for 45 minutes. Watch out for fatigue and consider a break soon.", es: "Lleva 45 minutos conduciendo. Cuidado con el cansancio, piense en hacer una pausa pronto." },
 
   // --- Antivol, parking, sentinelle ---
-  "Mode Sentinelle activé. Périmètre sécurisé. Je surveille l'accéléromètre.": { en: "Sentinel mode on. Perimeter secured. I am monitoring the accelerometer.", es: "Modo centinela activado. Perímetro asegurado. Vigilo el acelerómetro." },
-  "Mode Sentinelle désactivé.": { en: "Sentinel mode off.", es: "Modo centinela desactivado." },
-  "ALERTE : Mouvement suspect détecté. Enregistrement Sentinel activé.": { en: "ALERT: suspicious movement detected. Sentinel recording started.", es: "ALERTA: movimiento sospechoso detectado. Grabación centinela activada." },
   "Mode parking activé. Votre scooter est sous surveillance.": { en: "Parking mode on. Your scooter is being watched.", es: "Modo aparcamiento activado. Su scooter está vigilado." },
   "Mode parking désactivé.": { en: "Parking mode off.", es: "Modo aparcamiento desactivado." },
   "Alerte ! Mouvement suspect détecté sur votre scooter !": { en: "Alert! Suspicious movement detected on your scooter!", es: "¡Alerta! ¡Movimiento sospechoso detectado en su scooter!" },

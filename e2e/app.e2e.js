@@ -22,7 +22,7 @@ async function openApp(page) {
 test("la carte s'affiche et la barre contient ses boutons", async ({ page }) => {
   const pageErrors = await openApp(page);
   await expect(page.locator(".leaflet-container").first()).toBeVisible();
-  expect(await page.locator("#apple-smart-dock button").count()).toBeGreaterThanOrEqual(29); // 29 depuis le retrait de « Vision AR » (11/12/2026)
+  expect(await page.locator("#apple-smart-dock button").count()).toBeGreaterThanOrEqual(28); // 28 depuis le retrait de « Vision AR » et du « Mode Sentinelle » (11/12/2026)
   expect(pageErrors).toEqual([]);
 });
 
@@ -74,7 +74,7 @@ test("chaque bouton de la barre se clique sans erreur", async ({ page }) => {
     await withTimeout(page.evaluate(() => window.ScreenManager?.close?.()), 3_000);
   }
 
-  expect(labels.length).toBeGreaterThanOrEqual(29);
+  expect(labels.length).toBeGreaterThanOrEqual(28);
   expect(broken).toEqual([]);
 });
 
