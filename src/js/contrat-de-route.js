@@ -11,9 +11,9 @@ const CONTRATS = [
   {
     id: "casque",
     icon: "fa-helmet-safety",
-    label: "Port du casque homologué CE",
+    label: "Port du casque homologué",
     description: "Je m'engage à toujours porter mon casque attaché ET mes gants homologués CE, même pour un trajet de 2 minutes.",
-    loi: "Art. R431-1 du Code de la Route — Amende 135€ + perte de points.",
+    loi: "Casque homologué et attaché (art. R431-1) : 135 € d'amende forfaitaire et 3 points en moins (service-public.gouv.fr).",
     bvcReward: 10
   },
   {
@@ -21,7 +21,7 @@ const CONTRATS = [
     icon: "fa-wine-bottle",
     label: "Tolérance zéro alcool au guidon",
     description: "Je m'engage à ne jamais conduire après avoir consommé de l'alcool. Même une bière, c'est non.",
-    loi: "Taux légal 50cc : 0,2 g/L de sang — Suspension de permis + 1500€ d'amende.",
+    loi: "Interdit dès 0,5 g/L de sang, dès 0,2 g/L en permis probatoire ou en conduite accompagnée : 135 € d'amende forfaitaire (750 € au plus) et 6 points en moins (service-public.gouv.fr).",
     bvcReward: 15
   },
   {
@@ -29,7 +29,6 @@ const CONTRATS = [
     icon: "fa-truck-moving",
     label: "Maîtriser les angles morts",
     description: "Je m'engage à ne JAMAIS dépasser un camion ou un bus par la droite, et à toujours rester visible.",
-    loi: "Premier facteur de décès chez les cyclomotoristes (ONISR 2024).",
     bvcReward: 10
   },
   {
@@ -37,7 +36,6 @@ const CONTRATS = [
     icon: "fa-road-barrier",
     label: "Respecter les voies interdites",
     description: "Je m'engage à n'emprunter aucune autoroute, voie rapide ou rocade avec mon 50cc ou VSP.",
-    loi: "Art. R421-2 — Interdit sur les voies à accès réglementé. Contravention de 4ème classe.",
     bvcReward: 10
   },
   {
@@ -45,7 +43,7 @@ const CONTRATS = [
     icon: "fa-gauge-max",
     label: "Adapter ma vitesse aux conditions",
     description: "Je m'engage à respecter les limitations et à réduire ma vitesse par temps de pluie, vent ou brouillard.",
-    loi: "Art. R413-17 — Vitesse maximale 45 km/h pour un cyclomoteur. Adaptée aux conditions.",
+    loi: "Un cyclomoteur ne dépasse pas 45 km/h (service-public.gouv.fr).",
     bvcReward: 8
   }
 ];
@@ -125,7 +123,7 @@ grid.innerHTML = CONTRATS.map(c => {
         <div class="contrat-body">
           <h3 class="contrat-title">${c.label}</h3>
           <p class="contrat-desc">${c.description}</p>
-          <p class="contrat-loi"><i class="fa-solid fa-scale-balanced"></i> ${c.loi}</p>
+          ${c.loi ? `<p class="contrat-loi"><i class="fa-solid fa-scale-balanced"></i> ${c.loi}</p>` : ""}
         </div>
         <div class="contrat-footer">
           ${isSigned
