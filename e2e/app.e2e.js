@@ -129,8 +129,8 @@ test("itinéraire sans autoroute : tracé, bandeau de guidage, puis arrêt", asy
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(IGN_ROUTE) });
   });
   // Météo fixée (temps calme) : avec la vraie météo de Lille, une pluie affichait « 28 min (Météo) »
-  await page.route("https://api.open-meteo.com/**", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ current_weather: { temperature: 15, windspeed: 5, weathercode: 0 } }) }));
+  await page.route("**/api/v1/meteo/point**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ isDangerous: false, issues: [], temp: 15, rafales: 5 }) }));
   const pageErrors = await openApp(page);
   const paths = () => page.locator(".leaflet-overlay-pane path").count();
   const before = await paths();
@@ -192,8 +192,8 @@ test("en roulant avec un cap GPS : guidage, danger, ZFE et compteur fonctionnent
   await page.route("https://api.mon50ccetmoi.com/brouter**", (r) => r.fulfill({ status: 503, body: "" })); // trajet simulé par l'IGN
   await page.route("https://data.geopf.fr/navigation/itineraire**", (r) =>
     r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(route) }));
-  await page.route("https://api.open-meteo.com/**", (r) =>
-    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ current_weather: { temperature: 15, windspeed: 5, weathercode: 0 } }) }));
+  await page.route("**/api/v1/meteo/point**", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ isDangerous: false, issues: [], temp: 15, rafales: 5 }) }));
   await page.route("**/voix/**/manifest.json", (r) => r.fulfill({ status: 404, body: "" })); // tout passe par la voix simulée
   await page.addInitScript(() => {
     localStorage.setItem("session", JSON.stringify({ uid: "e2e", username: "e2e", totalDistance: 0 }));
