@@ -445,7 +445,7 @@ function createPgStore({ connectionString, pool } = {}) {
         async exportUserData(uid) {
             const user = await this.findUserById(uid);
             if (!user) return null;
-            const [hz, led, tel, bb, pay, achievements, profile] = await Promise.all([
+            const [hz, led, tel, bb, pay, achievements, profile, cases] = await Promise.all([
                 db.query(`SELECT hazard_id, type, lat, lng, description, active, created_at FROM hazards
                            WHERE user_uid = $1 ORDER BY created_at`, [uid]),
                 db.query(`SELECT action, reason, delta, balance_after, created_at FROM points_ledger
@@ -457,6 +457,7 @@ function createPgStore({ connectionString, pool } = {}) {
                 db.query("SELECT * FROM revolut_orders WHERE user_uid = $1 ORDER BY created_at", [uid]),
                 this.listAchievements(uid),
                 this.getProfile(uid),
+                db.query("SELECT case_code, session_id, created_at, expires_at FROM litigation_cases WHERE user_uid = $1 ORDER BY created_at", [uid]),
             ]);
             return {
                 account: {
@@ -481,6 +482,9 @@ function createPgStore({ connectionString, pool } = {}) {
                 maintenance: await this.listMaintenanceByPilot(uid, 10000),
                 garagesAuthorized: await this.listPilotGarages(uid),
                 garageProfile: await this.getGarageProfile(uid),
+                insurerProfile: await this.getInsurerProfile(uid),
+                litigationCases: cases.rows.map((r) => ({ caseCode: r.case_code, sessionId: r.session_id,
+                    createdAt: iso(r.created_at), expiresAt: iso(r.expires_at) })),
             };
         },
 

@@ -781,6 +781,9 @@ describe("Espace assureur sur PostgreSQL (migration 015)", () => {
     await store.saveInsurerProfile(uid, { siren: "552100050", name: "N", naf: "65.12Z", nafLabel: "L", address: "", postalCode: "",
       city: "", vatNumber: "FR00552100050", billingEmail: "f@test.fr" });
     expect(await store.getInsurerProfile(uid)).toMatchObject({ siren: "552100050", billingEmail: "f@test.fr" });
+    const exp = await store.exportUserData(uid);
+    expect(exp.insurerProfile).toMatchObject({ siren: "552100050" });
+    expect(exp.litigationCases).toEqual([{ caseCode: "LITIGE-PGPG-PGPG-PGPG-PGP2", sessionId, createdAt: expect.any(String), expiresAt }]);
     await store.anonymizeUser(uid);
     expect(await store.getInsurerProfile(uid)).toBeNull();
     expect(await store.getLitigationCase("LITIGE-PGPG-PGPG-PGPG-PGP2")).toBeNull();

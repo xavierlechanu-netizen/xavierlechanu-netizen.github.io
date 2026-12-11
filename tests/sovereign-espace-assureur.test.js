@@ -128,11 +128,15 @@ describe("Dossier pour l'assureur", () => {
         }
     });
 
-    test("effacement du compte (RGPD) : entreprise et dossiers effacés", async () => {
+    test("RGPD : entreprise et dossiers dans l'export, puis effacés avec le compte", async () => {
         const { app, pilote, sessionId } = await appAvecAccident();
         await app.store.createUser({ uid: pilote, email: "p@test.fr", username: "Pilote", passwordHash: "!" });
         await app.store.saveInsurerProfile(pilote, { siren: SIREN_ASSUREUR, name: "X", naf: "65.12Z", nafLabel: "Y", billingEmail: "p@test.fr" });
         const { body } = await call(app, "POST", "/api/v1/litigation/cases", { sessionId }, bearer(pilote));
+        // Droit d'accès (art. 15) : l'export contient l'entreprise et les dossiers
+        const exp = await app.store.exportUserData(pilote);
+        expect(exp.insurerProfile).toMatchObject({ siren: SIREN_ASSUREUR, billingEmail: "p@test.fr" });
+        expect(exp.litigationCases).toEqual([{ caseCode: body.caseCode, sessionId, createdAt: expect.any(String), expiresAt: body.expiresAt }]);
         await app.store.anonymizeUser(pilote);
         expect(await app.store.getInsurerProfile(pilote)).toBeNull();
         expect(await app.store.getLitigationCase(body.caseCode)).toBeNull();

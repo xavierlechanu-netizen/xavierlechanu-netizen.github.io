@@ -1,32 +1,20 @@
-// Portail assureur (assureur.html) : connexion, recherche d'un dossier par son code, vérification
-// de l'entreprise par SIREN, paiement Revolut et lecture du rapport scellé.
+// Portail assureur (assureur.html) : connexion, vérification de l'entreprise par SIREN et recherche
+// d'un dossier par son code.
 //
 // Tout passe par le serveur souverain (/api/v1/insurer/*, depuis le 11/12/2026) : il ne renvoie
-// qu'un aperçu, sans rien qui identifie le conducteur. Le rapport payé (champ report) reste à faire :
-// la vente des rapports n'est pas encore ouverte et le serveur refuse la commande.
+// qu'un aperçu, sans rien qui identifie le conducteur. La vente des rapports n'est pas ouverte :
+// ni offre ni paiement sur cette page (retirés le 11/12/2026, voir l'historique git pour les remettre).
 // Remplace une ancienne page de démonstration (faux dossier chiffré, « paiement » validé au bout
 // de 2 s, clé de démo écrite dans le code), retirée le 8/11/2026.
-import { auth } from "./config.js";
 import { registerAction } from "./actionRegistry.js";
 import { comptes, onAuthChange, comptesErrorMessage } from "./comptes.js";
 import { authFetch } from "./api-client.js";
-import {
-  OFFERS,
-  offerByCode,
-  ttcCents,
-  formatEuros,
-  normalizeCaseCode,
-  sealedReportRows,
-} from "./insurer-reports.js";
+import { normalizeCaseCode } from "./insurer-reports.js";
 
 const $ = (id) => document.getElementById(id);
 
 const state = {
   company: null, // { name, siren } une fois l'entreprise vérifiée
-  caseCode: null,
-  preview: null,
-  selected: null, // code de l'offre choisie
-  paying: false,
 };
 
 function show(id, visible) {
@@ -81,14 +69,9 @@ async function logoutInsurer() {
 
 function resetPortal() {
   state.company = null;
-  state.caseCode = null;
-  state.preview = null;
-  state.selected = null;
   $("input-case-code").value = "";
   setStatus("search-status", "");
-  setStatus("pay-status", "");
   show("case-preview", false);
-  show("report-view", false);
 }
 
 async function onSignedIn(user) {
@@ -99,14 +82,13 @@ async function onSignedIn(user) {
 }
 
 // ──────────────────────────────────────────────
-// 2. Entreprise (SIREN) : obligatoire pour acheter, elle figure sur la facture
+// 2. Entreprise (SIREN) : servira à la facture quand la vente des rapports ouvrira
 // ──────────────────────────────────────────────
 
 function renderCompany() {
   const c = state.company;
   $("company-name").textContent = c ? `${c.name} (SIREN ${c.siren})` : "non enregistrée";
   show("company-form", !c);
-  updatePayButton();
 }
 
 async function loadCompany() {
@@ -146,7 +128,7 @@ async function registerCompany() {
 // 3. Recherche du dossier
 // ──────────────────────────────────────────────
 
-/** Dossier vu par le serveur : aperçu, et rapport (report) seulement s'il a été payé par ce compte. null si introuvable. */
+/** Aperçu du dossier vu par le serveur, ou null s'il est introuvable ou expiré. */
 async function fetchCase(code) {
   try {
     return await authFetch("getLitigationCase", { method: "GET", query: { code } });
@@ -156,16 +138,9 @@ async function fetchCase(code) {
   }
 }
 
-async function readPaidCase(code) {
-  const res = await fetchCase(code).catch(() => null);
-  return res?.report || null;
-}
-
 async function searchCase() {
   const code = normalizeCaseCode($("input-case-code").value);
   show("case-preview", false);
-  show("report-view", false);
-  setStatus("pay-status", "");
   if (!code) {
     setStatus("search-status", "Code invalide. Format attendu : LITIGE-XXXX-XXXX-XXXX-XXXX.", "error");
     return;
@@ -187,189 +162,15 @@ async function searchCase() {
       "Dossier introuvable ou expiré (un code est valable 72 h). Vérifiez le code transmis par le conducteur.", "error");
     return;
   }
-  if (preview.report) {
-    setStatus("search-status", "Vous avez déjà acheté ce rapport.", "success");
-    renderReport(preview.report);
-    return;
-  }
-
-  state.caseCode = code;
-  state.preview = preview;
-  state.selected = offerByCode(preview.recommendedReport) ? preview.recommendedReport : "SIMPLE";
   setStatus("search-status", "Dossier trouvé.", "success");
-  renderPreview();
+  renderPreview(preview);
 }
 
-function renderPreview() {
-  const p = state.preview;
+function renderPreview(p) {
   $("preview-date").textContent = p.impactAt ? new Date(p.impactAt).toLocaleString("fr-FR")
     : p.receivedAt ? `Heure du choc inconnue (pas de signal GPS) ; reçu par le serveur le ${new Date(p.receivedAt).toLocaleString("fr-FR")}` : "—";
   $("preview-severity").textContent = p.signedByUnit ? "Accident signé par le boîtier, scellé sur notre serveur" : "—";
-  $("preview-recommended").textContent = offerByCode(p.recommendedReport)?.label || "—";
-  renderOffers();
   show("case-preview", true);
-}
-
-function renderOffers() {
-  const list = $("report-options");
-  list.replaceChildren();
-  for (const offer of OFFERS) {
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "report-card";
-    card.setAttribute("data-action", `selectReport('${offer.code}')`);
-    card.setAttribute("aria-pressed", String(offer.code === state.selected));
-    if (offer.code === state.selected) card.classList.add("selected");
-
-    const info = document.createElement("span");
-    info.className = "report-info";
-    const title = document.createElement("strong");
-    title.textContent = offer.label;
-    info.appendChild(title);
-    if (offer.code === state.preview?.recommendedReport) {
-      const badge = document.createElement("span");
-      badge.className = "badge";
-      badge.textContent = "Conseillé";
-      info.appendChild(badge);
-    }
-
-    const price = document.createElement("span");
-    price.className = "report-price";
-    const ht = document.createElement("span");
-    ht.textContent = `${formatEuros(offer.htCents)} € HT`;
-    const ttc = document.createElement("small");
-    ttc.textContent = `${formatEuros(ttcCents(offer.htCents))} € TTC`;
-    price.append(ht, ttc);
-
-    card.append(info, price);
-    list.appendChild(card);
-  }
-  updatePayButton();
-}
-
-function selectReport(code) {
-  if (!offerByCode(code) || state.paying) return;
-  state.selected = code;
-  renderOffers();
-}
-
-function updatePayButton() {
-  const btn = $("btn-pay");
-  if (!btn) return;
-  const offer = offerByCode(state.selected);
-  btn.textContent = offer
-    ? `Payer ${formatEuros(ttcCents(offer.htCents))} € TTC avec Revolut`
-    : "Payer avec Revolut";
-  btn.disabled = state.paying || !offer || !state.company;
-  show("pay-needs-company", !state.company);
-}
-
-// ──────────────────────────────────────────────
-// 4. Paiement Revolut, puis attente de la confirmation du serveur
-// ──────────────────────────────────────────────
-
-async function waitForRevolutSdk() {
-  for (let i = 0; i < 10 && typeof window.RevolutCheckout !== "function"; i++) {
-    await new Promise((r) => setTimeout(r, 300));
-  }
-  if (typeof window.RevolutCheckout !== "function") {
-    throw new Error("Module de paiement Revolut non chargé. Vérifiez votre connexion.");
-  }
-}
-
-async function payReport() {
-  const offer = offerByCode(state.selected);
-  if (!offer || !state.caseCode || state.paying) return;
-  if (!state.company) {
-    setStatus("pay-status", "Enregistrez d'abord le SIREN de votre entreprise : il figure sur la facture.", "error");
-    return;
-  }
-  const code = state.caseCode;
-  const ttc = ttcCents(offer.htCents);
-  const ok = window.confirm(
-    `${offer.label} — dossier ${code}\n\n` +
-      `${formatEuros(offer.htCents)} € HT + TVA 20 % = ${formatEuros(ttc)} € TTC\n` +
-      `Facturé à : ${state.company.name} (SIREN ${state.company.siren})\n\n` +
-      "Le rapport sera accessible dès la confirmation du paiement par Revolut.",
-  );
-  if (!ok) return;
-
-  state.paying = true;
-  updatePayButton();
-  setStatus("pay-status", "Création de la commande…");
-  try {
-    const order = await authFetch("createRevolutOrder", {
-      method: "POST",
-      body: { case_id: code, report_type: offer.code },
-    });
-    if (!order?.order_token) throw new Error("Commande Revolut non créée. Réessayez.");
-    await waitForRevolutSdk();
-    const checkout = await window.RevolutCheckout(order.order_token, order.mode || "prod");
-    setStatus("pay-status", "Paiement en cours dans la fenêtre Revolut…");
-    checkout.payWithPopup({
-      onSuccess: () => waitForUnlock(code),
-      onError: (message) => endPayment(`Paiement refusé : ${message || "erreur Revolut"}.`, "error"),
-      onCancel: () => endPayment("Paiement annulé.", "info"),
-    });
-  } catch (err) {
-    if (err?.status === 409) {
-      // Déjà acheté par ce compte : on ouvre directement le rapport
-      endPayment("");
-      await searchCase();
-      return;
-    }
-    if (err?.details?.code === "INSURER_PROFILE_REQUIRED") {
-      state.company = null;
-      renderCompany();
-    }
-    endPayment(err?.message || "Paiement impossible. Réessayez.", "error");
-  }
-}
-
-function endPayment(message, kind) {
-  state.paying = false;
-  updatePayButton();
-  setStatus("pay-status", message, kind);
-}
-
-/** Le serveur débloque le rapport à réception du webhook Revolut : on relit le dossier. */
-async function waitForUnlock(code, attempts = 20) {
-  setStatus("pay-status", "Paiement accepté. Attente de la confirmation du serveur…");
-  for (let i = 0; i < attempts; i++) {
-    await new Promise((r) => setTimeout(r, 3000));
-    const paid = await readPaidCase(code);
-    if (paid) {
-      endPayment("Paiement confirmé.", "success");
-      renderReport(paid);
-      return;
-    }
-  }
-  endPayment(
-    "Paiement accepté, confirmation encore en attente. Recherchez à nouveau le dossier dans quelques minutes ; " +
-      "en cas de problème, écrivez à contact@mon50ccetmoi.com avec le code du dossier.",
-    "info",
-  );
-}
-
-// ──────────────────────────────────────────────
-// 5. Rapport scellé (texte brut uniquement)
-// ──────────────────────────────────────────────
-
-function renderReport(data) {
-  const tbody = $("report-rows");
-  tbody.replaceChildren();
-  for (const [label, value] of sealedReportRows(data, auth.currentUser?.uid)) {
-    const tr = document.createElement("tr");
-    const th = document.createElement("th");
-    th.scope = "row";
-    th.textContent = label;
-    const td = document.createElement("td");
-    td.textContent = String(value);
-    tr.append(th, td);
-    tbody.appendChild(tr);
-  }
-  show("case-preview", false);
-  show("report-view", true);
 }
 
 // ──────────────────────────────────────────────
@@ -378,8 +179,6 @@ registerAction("authenticateInsurer", authenticateInsurer);
 registerAction("logoutInsurer", logoutInsurer);
 registerAction("registerCompany", registerCompany);
 registerAction("searchCase", searchCase);
-registerAction("selectReport", selectReport);
-registerAction("payReport", payReport);
 
 onAuthChange((user) => {
   if (user) {

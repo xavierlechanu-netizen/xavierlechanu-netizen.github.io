@@ -324,6 +324,9 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
                 maintenance: await this.listMaintenanceByPilot(uid, 10000),
                 garagesAuthorized: await this.listPilotGarages(uid),
                 garageProfile: await this.getGarageProfile(uid),
+                insurerProfile: await this.getInsurerProfile(uid),
+                litigationCases: [...litigationCases].filter(([, c]) => c.uid === uid)
+                    .map(([caseCode, { sessionId, createdAt, expiresAt }]) => ({ caseCode, sessionId, createdAt, expiresAt })),
             };
         },
 
