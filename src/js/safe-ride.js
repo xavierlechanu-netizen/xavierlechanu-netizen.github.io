@@ -5,9 +5,10 @@ import { registerAction } from './actionRegistry.js';
 window.SafeRide = {
   checkWeatherForRoute: async function (lat, lng) {
     try {
-      // Utilisation de l'API gratuite Open-Meteo
+      // Open-Meteo, modèle « meteofrance_seamless » : le modèle par défaut disait
+      // « couvert » à Firminy sous la bruine (11/12/2026) ; celui-ci donnait la bruine (code 51)
       // Position arrondie à ~1 km : la météo n'a pas besoin de plus (RGPD, minimisation)
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${Number(lat).toFixed(2)}&longitude=${Number(lng).toFixed(2)}&current_weather=true`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${Number(lat).toFixed(2)}&longitude=${Number(lng).toFixed(2)}&current_weather=true&models=meteofrance_seamless`;
       const res = await fetch(url);
       const data = await res.json();
 
