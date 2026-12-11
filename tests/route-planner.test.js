@@ -442,7 +442,8 @@ describe("Calcul et affichage de l'itinéraire", () => {
     await jest.advanceTimersByTimeAsync(2 * 60 * 1000);
     expect(requests).toHaveLength(3);
     expect(repli.some(visible)).toBe(false);
-    expect(R.speak).toHaveBeenCalledWith("Itinéraire sécurité retrouvé.");
+    // une seule annonce : deux à la suite, la 2e coupait la 1re (vu dans le navigateur le 11/12/2026)
+    expect(R.speak).toHaveBeenCalledWith(expect.stringMatching(/^Itinéraire sécurité retrouvé\. Itinéraire recalculé\. 9,0 km/));
 
     // plus d'essai une fois l'itinéraire sécurité en place
     await jest.advanceTimersByTimeAsync(10 * 60 * 1000);

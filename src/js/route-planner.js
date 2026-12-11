@@ -239,7 +239,7 @@ function showWeatherDelay(ticket, durationSec, destination) {
   });
 }
 
-function showRoute(ticket, route, destination, { reroute = false } = {}) {
+function showRoute(ticket, route, destination, { reroute = false, intro = "" } = {}) {
   const { path, leg } = route;
   const g = window.google.maps;
   const map = window.map;
@@ -286,7 +286,7 @@ function showRoute(ticket, route, destination, { reroute = false } = {}) {
   if (window.routeFerries.length > 0 && !reroute) later(ticket, 4000, () => speak("ferry_detected"));
 
   // Recalcul : dit après « Recalcul de l'itinéraire en cours. », sans le couper
-  if (reroute) announce(rerouteMessage(distText, etaText));
+  if (reroute) announce(intro + rerouteMessage(distText, etaText)); // une seule annonce : la 2e couperait la 1re
   else speak(departureMessage(distText, etaText, { rodage: !!window.isRodageActive }));
   if (!reroute && route.warnings?.length) window.showToast?.(route.warnings[0], "info");
   if (route.warnings?.length) retrySafeRoute(ticket, destination); // repli : l'itinéraire sécurité reviendra dès que possible
@@ -413,8 +413,7 @@ function retrySafeRoute(ticket, destination) {
     if (!route || route.warnings.length) return retrySafeRoute(ticket, destination);
     saveRouteOffline(route, destination);
     clearRouteLayers();
-    announce("Itinéraire sécurité retrouvé.");
-    showRoute(++routeTicket, route, destination, { reroute: true });
+    showRoute(++routeTicket, route, destination, { reroute: true, intro: "Itinéraire sécurité retrouvé. " });
   });
 }
 
