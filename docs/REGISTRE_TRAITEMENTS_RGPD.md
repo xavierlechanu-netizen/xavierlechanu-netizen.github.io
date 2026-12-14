@@ -25,8 +25,8 @@ demandé par la CNIL. Il ne remplace pas l'avis d'un juriste ou d'un DPO.
 | Kolecto | Factures électroniques | France | Sans transfert | **à vérifier** |
 | Amen | Envoi des e-mails (bienvenue) | France | Sans transfert | **à vérifier** |
 | Notion | Rapports d'erreur — **à l'arrêt** | États-Unis | DPF | **à vérifier** |
-| IGN, OpenStreetMap (Nominatim), Open-Meteo | Cartes, itinéraires, adresses, météo — positions sans identité, IP du visiteur | France, Allemagne, Royaume-Uni, Suisse | Adéquation (R.-U., Suisse) | Services publics / conditions d'usage (pas de DPA) |
-| Météo-France | Vigilance (appelée par notre serveur) | France | Aucune donnée personnelle envoyée | — |
+| IGN, OpenStreetMap (Nominatim) | Cartes, itinéraires, adresses — positions sans identité, IP du visiteur | France, Allemagne, Royaume-Uni | Adéquation (R.-U.) | Services publics / conditions d'usage (pas de DPA) |
+| Météo-France | Vigilance et météo (bandeau et trajet : AROME PI depuis le 11/12/2026, à la place d'Open-Meteo), appelées par notre serveur | France | Aucune donnée personnelle envoyée (carré de ~2 km sans identité ni IP) | — |
 | FreeTSA, OpenTimestamps | Horodatage (empreinte seule) — **à l'arrêt** | Allemagne / Bitcoin | Aucune donnée personnelle | — |
 
 **Supprimés le 17/11/2026** (plus aucun appel) : Cloudflare cdnjs (icônes), Unsplash (images), ipify (adresse IP).
@@ -54,7 +54,7 @@ Légende de l'état : ✅ en service · 🟡 construit, pas encore en service ·
 | :--- | :--- |
 | Finalité | Itinéraire sans autoroute, alertes de danger, ZFE, météo du trajet, détection de chute |
 | Base légale | Consentement (écran de localisation), retirable |
-| Données | Position précise et vitesse (dans le téléphone) ; position arrondie ~1 km envoyée à Open-Meteo et Nominatim (depuis le 17/11/2026) ; positions de départ/arrivée envoyées à l'IGN pour l'itinéraire |
+| Données | Position précise et vitesse (dans le téléphone) ; position arrondie ~1 km envoyée à Nominatim (depuis le 17/11/2026) ; position et destination arrondies ~1 km envoyées à notre serveur pour la météo (11/12/2026, avant : Open-Meteo), sans journal ; positions de départ/arrivée envoyées à l'IGN pour l'itinéraire |
 | Où | Téléphone ; services cartographiques (sans identité) |
 | Durée | Pas de conservation côté éditeur |
 | Code | `src/js/app-core.js`, `route-planner.js`, `map-engine.js`, `app-features.js`, `safe-ride.js` |
@@ -120,12 +120,12 @@ Légende de l'état : ✅ en service · 🟡 construit, pas encore en service ·
 
 | | |
 | :--- | :--- |
-| Finalité | Vente de rapports de sinistre à des assureurs vérifiés (SIREN) |
-| Base légale | Contrat (assureur) ; consentement du pilote pour la transmission |
-| Données | Rapport, coordonnées professionnelles de l'acheteur, factures |
-| Où | Firestore `insurer_profiles`, `insurer_reports`, `invoices_to_issue` ; Revolut ; Kolecto |
-| Durée | Factures 10 ans ; rapports vendus : archives de l'assureur |
-| Audit | Action `b2b.report_access` réservée dans le journal : chaque consultation devra y être notée au passage sur le serveur souverain |
+| Finalité | Vente de rapports de sinistre à des assureurs vérifiés (SIREN) ; aujourd'hui seulement l'aperçu (vente non ouverte) |
+| Base légale | Contrat (assureur) ; consentement du pilote, qui crée le code et le donne lui-même |
+| Données | Entreprise de l'acheteur (SIREN, nom, adresse, NAF, TVA, email de facturation) ; code de dossier lié à un accident scellé (aperçu : date, signé ou non, nombre de trames) |
+| Où | PostgreSQL du VPS : `insurer_profiles`, `litigation_cases` (migration 015, depuis le 11/12/2026). SIREN seul envoyé à recherche-entreprises.api.gouv.fr |
+| Durée | Code de dossier : 72 h, effacé par la tâche quotidienne et avec le compte ; entreprise : vie du compte ; factures 10 ans |
+| Audit | Chaque recherche d'un code par un assureur est notée (`b2b.report_access`, réussie ou refusée) |
 
 ### T9 — Paiements et facturation ⏸
 

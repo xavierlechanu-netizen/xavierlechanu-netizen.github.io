@@ -5,7 +5,7 @@ import { registerAction } from './actionRegistry.js';
  * screen-manager.js — Chargeur lazy d'écrans HTML partiels
  * Remplace les 17+ <div> cachés dans app.html par un chargement à la demande.
  * 
- * Usage : ScreenManager.open('insurer-portal')
+ * Usage : ScreenManager.open('blackbox-ui-panel')
  *         ScreenManager.close()
  * 
  * Sécurité (OWASP ASVS v5.0.0-1.3.1) : le HTML chargé est sanitisé via DOMPurify.
@@ -50,6 +50,7 @@ const ScreenManager = {
 
     // Afficher un loader
     container.classList.remove('hidden');
+    document.body.classList.add('screen-open'); // cache les boutons de la carte (app-screens.css)
     // eslint-disable-next-line no-restricted-syntax
 container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;color:#fff;">' +
       '<i class="fa-solid fa-circle-notch fa-spin" style="font-size:2rem;margin-right:10px;"></i> Chargement...</div>';
@@ -172,6 +173,7 @@ container.innerHTML = '<div style="display:flex;align-items:center;justify-conte
 
     this.activeScreenId = null;
     container.classList.add('hidden');
+    document.body.classList.remove('screen-open');
     // eslint-disable-next-line no-restricted-syntax
 container.innerHTML = '';
   },

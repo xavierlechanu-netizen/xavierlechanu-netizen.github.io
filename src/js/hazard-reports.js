@@ -1,39 +1,23 @@
 // Signalements de dangers : enregistrement par le pilote et affichage sur la carte de ceux de la
 // communauté. Sorti de app-map.js (étape 5 du plan de dette technique, tranche 4, 8/11/2026).
 // Les alertes pendant la conduite sont dans hazard-alerts.js.
-import { db, secureGetItem, secureSetItem } from "./config.js";
+import { secureGetItem, secureSetItem } from "./config.js";
 import { registerAction } from "./actionRegistry.js";
-import * as geofire from "geofire-common";
 import { distanceMeters } from "./geo-math.js";
 import { dangersAutour } from "./points.js";
+import { hazardLabel, isAnimalType } from "./points-core.js";
 
 export const HAZARD_SEARCH_RADIUS_M = 25000;
 export const ANIMAL_TTL_MIN = 30; // un animal sur la route n'y reste pas : signalement oublié après 30 min
 
-const ANIMAL_TYPES = new Set(["animal", "chien"]);
-
-const LABELS = {
-  Police: "Police",
-  "Route Dégradée": "Route dégradée",
-  animal: "Animal sur la route",
-  chien: "Animal sur la route",
-  danger_immediat: "Danger immédiat",
-  radar: "Radar",
-};
-
 export function isAnimalHazard(h) {
-  return ANIMAL_TYPES.has(h?.type);
-}
-
-/** Libellé lisible d'un type de danger (les types inconnus sont affichés tels quels). */
-export function hazardLabel(type) {
-  return LABELS[type] || String(type || "Danger");
+  return isAnimalType(h?.type);
 }
 
 export function hazardColor(type) {
   if (type === "Police") return "#00d2ff";
   if (type === "Route Dégradée") return "#f1c40f";
-  if (ANIMAL_TYPES.has(type)) return "#e67e22";
+  if (isAnimalType(type)) return "#e67e22";
   return "#ff4d4d";
 }
 
@@ -54,7 +38,7 @@ export function isHazardExpired(h, now = Date.now()) {
 /**
  * Dangers à afficher autour du centre de la carte. Ignore les anciens documents chiffrés et ceux
  * sans position, garde ceux à moins de radiusM, retire les animaux expirés et les doublons
- * (les zones de recherche par geohash se chevauchent : un même document peut revenir deux fois).
+ * (un même danger peut revenir deux fois).
  * Renvoie [{ hazard, position }].
  */
 export function selectNearbyHazards(records, center, radiusM = HAZARD_SEARCH_RADIUS_M, now = Date.now()) {
@@ -98,14 +82,18 @@ export function toggleHazardMenu() {
   if (mainBtn) mainBtn.style.transform = opening ? "rotate(45deg)" : "rotate(0deg)";
 }
 
-export function saveHazard(type, description = "") {
+/** Signale un danger. Renvoie vrai seulement si le serveur l'a reçu : on ne remercie jamais pour rien. */
+export async function saveHazard(type, description = "") {
   const pos = window.currentPosition;
-  if (!pos) return;
+  if (!pos) {
+    alert("Position GPS introuvable : rien n'a été signalé.");
+    return false;
+  }
 
   if (typeof window.isUserBanned === "function" && window.isUserBanned()) {
     const remaining = Math.ceil((window.session.bannedUntil - Date.now()) / 60000);
     alert(`🚨 Action interdite : votre compte est suspendu pour faux signalements répétés. Fin de la sanction dans ${remaining} minutes.`);
-    return;
+    return false;
   }
 
   const h = {
@@ -115,7 +103,6 @@ export function saveHazard(type, description = "") {
     description,
     author: window.session ? window.session.username : "Anonyme",
     date: new Date().toISOString(),
-    geohash: geofire.geohashForLocation([pos.lat, pos.lng]),
   };
 
   // 1. Sauvegarde locale (alertes de hazard-alerts.js, et secours hors ligne)
@@ -129,12 +116,13 @@ export function saveHazard(type, description = "") {
   secureSetItem("hazards", JSON.stringify(local));
 
   // 2. Publication pour la communauté (les points sont accordés par le serveur, voir publishHazardCloud)
-  if (typeof window.publishHazardCloud === "function") window.publishHazardCloud(h);
-
-  alert(`Signalement « ${hazardLabel(type)} » enregistré. Merci à vous.`);
-
   toggleHazardMenu();
+  const sent = typeof window.publishHazardCloud === "function" && (await window.publishHazardCloud(h)) === true;
+  alert(sent
+    ? `Signalement « ${hazardLabel(type)} » envoyé aux autres pilotes. Merci à vous.`
+    : `Signalement « ${hazardLabel(type)} » NON envoyé : les autres pilotes ne le voient pas. Vérifiez le réseau et votre connexion, puis réessayez.`);
   loadHazards();
+  return sent;
 }
 
 function centerOf(map) {
@@ -143,28 +131,13 @@ function centerOf(map) {
   return typeof c.lat === "function" ? { lat: c.lat(), lng: c.lng() } : { lat: c.lat, lng: c.lng };
 }
 
-/** Ancienne lecture (points sur Firebase) : dangers Firestore autour du centre, null si erreur. */
-async function firestoreHazardsAround(center) {
-  try {
-    const bounds = geofire.geohashQueryBounds([center.lat, center.lng], HAZARD_SEARCH_RADIUS_M);
-    const snaps = await Promise.all(
-      bounds.map(([start, end]) => db.collection("hazards").orderBy("geohash").startAt(start).endAt(end).get()),
-    );
-    return snaps.flatMap((snap) => snap.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
-  } catch (err) {
-    console.error("[hazard-reports] Lecture des dangers impossible :", err);
-    return null;
-  }
-}
-
 export async function loadHazards() {
   const map = window.map;
   if (!map || typeof google === "undefined" || !google.maps || !window.googleLibraries?.AdvancedMarkerElement) return;
   const center = centerOf(map);
   if (!center) return;
 
-  let records = await dangersAutour(center.lat, center.lng, HAZARD_SEARCH_RADIUS_M / 1000);
-  if (records === null) records = await firestoreHazardsAround(center);
+  const records = await dangersAutour(center.lat, center.lng, HAZARD_SEARCH_RADIUS_M / 1000);
   if (!records) return;
 
   (window.hazardMarkers || []).forEach((m) => m.setMap(null));

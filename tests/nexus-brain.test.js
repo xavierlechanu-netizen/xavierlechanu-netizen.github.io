@@ -30,9 +30,25 @@ const URGENCES = [
   "J'ai très mal au bras après la chute",
   "Mon ami est inconscient",
   "il faut prévenir le samu",
+  // Ratées avant l'audit du 12/12/2026 : féminins, « panne » qui effaçait tout, souffle et malaise
+  "Je suis en panne et je me suis cassé le bras",
+  "Je suis tombée en panne et je suis blessée",
+  "Je suis en panne, ma copine saigne",
+  "Ma copine est inconsciente",
+  "Elle est évanouie",
+  "J'ai été renversée par une voiture",
+  "Une voiture m'a percutée",
+  "Mon ami est tombé du scooter, il ne bouge plus",
+  "Il ne respire plus",
+  "Je fais un malaise",
+  "Je suis en panne, appelle les pompiers",
 ];
 const PAS_URGENCES = [
   "Je suis tombé en panne sur la route",
+  "Je suis tombée en panne d'essence",
+  "Je suis en panne, aidez-moi",
+  "Mon scooter est en panne, c'est urgent",
+  "Ma roue arrière ne bouge plus",
   "Mon scooter est en panne",
   "Il y a la police au rond-point",
   "Quelle pression pour mes pneus ?",
@@ -195,6 +211,21 @@ describe("Agent vérificateur", () => {
     const occupe = V.createNexusVerifier({ store, brain: { isIdle: () => false, withLlm: async () => null } });
     const enAttente = await add("Une astuce pour l'hiver ?", "Rangez le scooter à l'abri.");
     expect(await occupe.review(enAttente)).toBeNull();
+  });
+
+  test("une salutation ne fait pas passer une vraie question sans votre relecture", async () => {
+    for (const q of ["Bonjour, quelle pression de gonflage pour mes roues ?", "Salut, quel couple de serrage pour la roue arrière ?",
+      "Bonjour, quelle essence pour mon scooter 2 temps ?"]) {
+      expect(V.categorize(q)).not.toBe("conversation");
+    }
+    for (const q of ["Raconte une blague", "Salut, ça va ?", "Merci beaucoup !"]) expect(V.categorize(q)).toBe("conversation");
+
+    const store = createMemoryStore();
+    const brain = { isIdle: () => true, withLlm: async (fn) => fn({ chat: async () => "NON\nRien à signaler." }) };
+    const verifier = V.createNexusVerifier({ store, brain });
+    const q = "Bonjour, quelle pression de gonflage pour mes roues ?";
+    const { id } = await store.recordNexusAnswer({ questionNorm: B.normalizeQuestion(q), question: q, answer: "Mettez 2 bars." });
+    expect(await verifier.review(id)).toBe("a_verifier");
   });
 });
 

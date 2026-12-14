@@ -15,13 +15,8 @@ const FEATURES = {
   PocketLawyer: () => import("./pocket-lawyer.js"),
   // Diagnostic acoustique et décibelmètre
   MecaWizard: () => import("./meca-wizard.js"),
-  // Portail assureur B2B (écran insurer-portal)
-  InsurerPortal: () => import("./insurer-portal.js"),
-  // Rapports d'expertise assurance (utilise l'analyse de litige)
-  InsurancePortal: () => import("./litigation-ai.js").then(() => import("./insurance-portal.js")),
+  // Dossier pour l'assureur, ouvert depuis l'écran Boîte Noire (le portail assureur est assureur.html)
   LitigationAI: () => import("./litigation-ai.js"),
-  // Vision AR (caméra + flèche de direction)
-  arNavigationManager: () => import("./ar-navigation.js"),
 };
 
 // Méthodes appelées dès l'ouverture de l'app : la page ?appeal=true ouvre l'avocat de poche

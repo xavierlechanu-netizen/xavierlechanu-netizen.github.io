@@ -136,6 +136,18 @@ describe("Route POST /api/v1/sos", () => {
         expect(r.body.sent).toBe(0);
     });
 
+    test("après une panne, corriger un numéro ne bloque pas l'alerte (3 numéros par jour au plus)", async () => {
+        let panne = true;
+        const sms = { async send(j) { if (panne) throw new Error("réseau"); return { validReceivers: j.receivers, invalidReceivers: [] }; } };
+        const app = makeApp(sms);
+        const avec = (contacts) => invoke(app, "POST", "/api/v1/sos", { ...LILLE, contacts, kind: "manual" }, auth("pilote1"));
+        expect((await avec(["0611111111", "0622222222", "0633333333"])).status).toBe(502);
+        panne = false;
+        expect((await avec(["0611111111", "0622222222", "0644444444"])).body.sent).toBe(3);
+        // Après un envoi réussi, la limite reste : un 4e numéro différent est refusé
+        expect((await avec(["0655555555"])).body.error).toMatch(/numéros différents/);
+    });
+
     test("panne d'OVHcloud : échec (502) et consigne d'appeler le 112", async () => {
         const r = await invoke(makeApp(fakeSms(new Error("réseau"))), "POST", "/api/v1/sos", body, auth("pilote1"));
         expect(r.status).toBe(502);
@@ -250,6 +262,25 @@ describe("Route POST /api/v1/sos", () => {
             expect(r.status).toBe(429);
             expect(r.body.error).toMatch(/112/);
             expect(sms.calls).toHaveLength(2);
+        });
+
+        test("erreur d'OVHcloud qui cite le numéro : le journal ne le garde pas", async () => {
+            const logs = jest.spyOn(console, "error").mockImplementation(() => {});
+            const app = createSovereignApp({ users: [{ uid: "p", createdAt: "2026-01-01T00:00:00Z" }],
+                smsClient: fakeSms(new Error("Invalid receiver +33612345671 (06 12 34 56 71)")) });
+            expect((await invoke(app, "POST", "/api/v1/sos", { ...LILLE, contacts: ["0612345671"] }, auth("p"))).status).toBe(502);
+            const ecrit = logs.mock.calls.flat().join(" ");
+            logs.mockRestore();
+            expect(ecrit).toMatch(/Envoi impossible/);
+            expect(ecrit).not.toMatch(/612345671|12 34 56 71/);
+        });
+
+        test("les numéros alertés sont oubliés 24 h après (politique de confidentialité : 25 h au plus)", async () => {
+            const app = createSovereignApp({ users: [{ uid: "p", createdAt: "2026-01-01T00:00:00Z" }], smsClient: fakeSms() });
+            expect((await invoke(app, "POST", "/api/v1/sos", { ...LILLE, contacts: ["0612345671", "0612345672"] }, auth("p"))).status).toBe(200);
+            expect(app.purgeSosMemory(now)).toBe(2);
+            expect(app.purgeSosMemory(now + 24 * 3600 * 1000 - 1)).toBe(2);
+            expect(app.purgeSosMemory(now + 24 * 3600 * 1000)).toBe(0);
         });
 
         // Attaque simulée du 05/12/2026 : des comptes de plus de 24 h vidaient tout le budget

@@ -1,6 +1,6 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
-import { getSosPosition, invalidContacts, isFallImpact, impactG, impactVerdict, AVIS_BELGIQUE, hasBelgianContact, partialSend, sendSosAuto, smsHref, sosText } from './sos-alert.js';
+import { FALL_CONFIRM_MS, fallConfirmed, getSosPosition, invalidContacts, isFallImpact, impactG, impactVerdict, AVIS_BELGIQUE, hasBelgianContact, partialSend, sendSosAuto, smsHref, sosText } from './sos-alert.js';
 import { isSovereignSosReady } from './sovereign.js';
 
 window.showToast = function(message, type = 'success') {
@@ -85,10 +85,18 @@ res.innerHTML = `<div style="background:rgba(255,183,3,0.1); padding:15px; borde
 
 // --- DÉTECTEUR DE CHUTE ---
 let measuringImpact = false; // essai de choc en cours : aucune alerte, donc aucun SMS
+let shockAt = 0;
+let shockTimer = 0;
 window.addEventListener("devicemotion", (e) => {
-  if (!measuringImpact && isFallImpact(e.accelerationIncludingGravity, { lastGpsFixAt: window.lastGpsFixAt, lastRidingAt: window.lastRidingAt })) {
-    triggerFallAlert();
-  }
+  if (measuringImpact) return;
+  if (!isFallImpact(e.accelerationIncludingGravity, { lastGpsFixAt: window.lastGpsFixAt, lastRidingAt: window.lastRidingAt })) return;
+  // Vérifié 8 s après le DERNIER choc : un nid-de-poule suivi d'une vraie chute n'efface pas la chute
+  shockAt = Date.now();
+  clearTimeout(shockTimer);
+  // Nid-de-poule, ralentisseur : si le GPS montre qu'on roule encore après le choc, pas d'écran de chute
+  shockTimer = setTimeout(() => {
+    if (!measuringImpact && fallConfirmed(shockAt, window.lastMovingFixAt)) triggerFallAlert();
+  }, FALL_CONFIRM_MS);
 });
 
 // iPhone : les mouvements ne sont transmis au site qu'après une autorisation demandée sur un appui,
@@ -349,54 +357,11 @@ window.saveGuardianContacts = function () {
   );
 };
 
-window.startRodage = function (name) {
-  window.isRodageActive = true;
-  refreshRodageUI();
-  alert(
-    `Mode Rodage Activé: ${name}. Vitesse max conseillée: 45km/h. Distance cumulée comptabilisée.`,
-  );
-  speak("Mode rodage activé. Ménagez votre moteur.");
-  closeScreen();
-  // Simulation d'un point de destination rodage
-  if (currentPosition) {
-    calculateRouteSansAutoroute(currentPosition, {
-      lat: currentPosition.lat + 0.02,
-      lng: currentPosition.lng + 0.02,
-    });
-  }
-};
-
-window.submitMood = function (emoji) {
-  const comment = document.getElementById("mood-comment").value;
-  const mood = { label: emoji, text: comment };
-
-  // Publication Cloud (Social Ticker)
-  if (typeof publishMoodCloud === "function") {
-    publishMoodCloud(mood);
-  }
-
-  alert("Merci pour votre retour !");
-  closeMood();
-};
-window.closeMood = function () {
-  const mood = document.getElementById("mood-overlay");
-  if (mood) mood.classList.add("hidden");
-};
-// Désactivation du popup automatique (bloquait les tests)
-// setTimeout(() => document.getElementById('mood-overlay')?.classList.remove('hidden'), 30000);
-
 // Suppression du compte : window.revokeAndEraseData (rgpd-cnil.js). L'ancien
 // window.requestAccountDeletion, appelé nulle part, n'effaçait qu'une liste locale en annonçant
 // « données purgées » : retiré le 19/11/2026.
-
-window.logout = function () {
-  if (typeof secureRemoveItem === "function") {
-    secureRemoveItem("session");
-  } else {
-    localStorage.removeItem("session");
-  }
-  window.location.href = "login.html";
-};
+// Déconnexion : window.logout (auth.js). La copie qui était ici, chargée après, la remplaçait et
+// laissait la session et le jeton SOS sur le téléphone (audit du 12/12/2026).
 
 window.updateTicker = function () {
   const t = document.getElementById("ticker-text");

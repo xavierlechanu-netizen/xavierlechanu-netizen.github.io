@@ -7,7 +7,7 @@ import {
   configureGps, hasLocationConsent, checkLegalConsent, showGpsBanner, hideGpsBanner,
   startGeolocation, activateLowAccuracyFallback, stopLowAccuracyFallback,
 } from './gps-tracking.js';
-import { checkHazardProximity, showHazardConfirmation } from './hazard-alerts.js';
+import { checkHazardProximity } from './hazard-alerts.js';
 import { checkZfeEntry } from './zfe-zones.js';
 import { checkAccidentZone } from './accident-zones.js';
 import { onGpsFix } from './route-guidance.js';
@@ -369,7 +369,9 @@ const getSmoothedSpeed = createSpeedSmoother(5);
 function updatePosition(position) {
   // Arrêt du mode basse précision si on récupère un signal GPS correct (< 100 m)
   stopLowAccuracyFallback(position.coords.accuracy);
-  window.lastGpsFixAt = Date.now();
+  // Position sans vitesse (Wi-Fi, certains téléphones) : on ne sait pas si le pilote roule, donc une
+  // chute n'est pas écartée comme « à l'arrêt » (isFallImpact, sos-alert.js : dans le doute, on alerte)
+  if (Number.isFinite(position.coords.speed)) window.lastGpsFixAt = Date.now();
   const lat = position.coords.latitude;
   const lng = position.coords.longitude;
   const speed = position.coords.speed;
@@ -461,6 +463,9 @@ function updatePosition(position) {
   const speedIsNull = speed === null;
   const rawSpeed = !speedIsNull && speed >= 0 ? speed * 3.6 : 0;
   const speedKmh = Math.round(getSmoothedSpeed(rawSpeed, speedIsNull));
+  // Vitesse brute, pas la moyenne (qui reste haute quelques secondes après un arrêt brusque) : confirme une chute.
+  // Heure d'arrivée du relevé, comparée à l'heure du choc sur la même horloge
+  if (!speedIsNull && rawSpeed > 10) window.lastMovingFixAt = Date.now();
   const speedEl = document.getElementById("speed");
   const speedBar = document.getElementById("speed-bar");
 
@@ -775,7 +780,6 @@ registerAction('getSmoothedSpeed', getSmoothedSpeed);
 registerAction('updatePosition', updatePosition);
 registerAction('getDistance', getDistance);
 registerAction('checkHazardProximity', checkHazardProximity);
-registerAction('showHazardConfirmation', showHazardConfirmation);
 registerAction('vibrate', vibrate);
 registerAction('speak', speak);
 registerAction('checkNightMode', checkNightMode);

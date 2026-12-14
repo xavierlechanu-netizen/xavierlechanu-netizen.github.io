@@ -37,7 +37,7 @@
   <meta property="og:title" content="mon 50cc et moi | GPS &amp; Sécurité Scooter">
   <meta property="og:description" content="L'application indispensable pour rouler en 50cc en toute sécurité.">
   <meta property="og:image" content="https://mon50ccetmoi.com/assets/ui/partage.jpg">
-  <meta property="og:url" content="https://mon50ccetmoi.com/">
+  <meta property="og:url" content="https://mon50ccetmoi.com/app">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://mon50ccetmoi.com/app">
@@ -67,7 +67,6 @@
           "name": "mon50ccetmoi",
           "url": "https://mon50ccetmoi.com"
         },
-        "softwareVersion": "101.00.02",
         "inLanguage": "fr-FR",
         "browserRequirements": "Requires JavaScript. Requires Geolocation API.",
         "featureList": [
@@ -82,7 +81,7 @@
   <!-- Firebase SDK (v9 Compat) -->
   <!-- Firebase Analytics -->
   <link rel="manifest" href="manifest.json">
-  <title>mon 50cc et moi | v110.00.00</title>
+  <title>GPS sans autoroute 50 cc et voiture sans permis | mon50ccetmoi</title>
   <!-- Config chargé via config.js -->
   <script type="module" src="/js/config.js"></script>
   <script type="module" src="/js/bvc-manager.js?v=1"></script>
@@ -112,6 +111,8 @@
 </head>
 
 <body style="margin: 0; padding: 0; background: #000; overflow: hidden">
+  <!-- Titre de la page pour les lecteurs d’écran et les moteurs (la carte occupe tout l’écran) -->
+  <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">GPS sans autoroute pour 50 cc et voitures sans permis</h1>
   <div id="gamification-hud" class="gami-hud-cyber" style="display: none">
     <div>
       <i id="gami-icon" class="fa-solid fa-motorcycle gami-icon" style="color: #a0a0a0;"></i>
@@ -167,33 +168,6 @@
         pointer-events: none;
         opacity: 0.6;
       "></canvas>
-
-  <!-- AR VIDEO BACKGROUND & HUD -->
-  <video id="ar-video-bg" class="hidden" autoplay="" playsinline="" style="
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100vw;
-        height: 100vh;
-        object-fit: cover;
-        z-index: 2;
-      "></video>
-  <div id="ar-hud-arrow" class="hidden" style="
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        width: 100px;
-        height: 100px;
-        margin-top: -50px;
-        margin-left: -50px;
-        z-index: 3;
-        text-align: center;
-        transition: transform 0.1s;
-        pointer-events: none;
-        filter: drop-shadow(0 0 20px #5ce6ff);
-      ">
-    <i class="fa-solid fa-location-arrow" style="font-size: 5rem; color: #5ce6ff"></i>
-  </div>
 
   <div id="map" style="
         position: relative;
@@ -405,16 +379,6 @@
 
   <!-- TIM COOK SCREENS -->
   <!-- LAZY LOADED: tim-cook-sos-screen -->
-
-  <!-- LAZY LOADED: tim-cook-eco-screen -->
-
-  <script type="module" src="/js/tim-cook.js" charset="utf-8"></script>
-
-  <!-- INSURER PORTAL SCREEN (B2B) -->
-  <!-- LAZY LOADED: insurer-portal-screen -->
-
-  <!-- LOYALTY PROGRAM SCREEN -->
-  <!-- LAZY LOADED: crypto-wallet-screen -->
 
   <!-- LEADERBOARD MODAL -->
   <!-- LAZY LOADED: leaderboard-modal -->
@@ -774,17 +738,14 @@
   <script type="module" src="/js/app-ui.js" charset="utf-8"></script>
   <script type="module" src="/js/app-wallet.js" charset="utf-8"></script>
 
-  <script type="module" src="/js/silicon-valley.js" charset="utf-8"></script>
   <script type="module" src="/js/nexus-atlas-voice.js" charset="utf-8"></script>
   <script type="module" src="/js/community-gas.js" charset="utf-8"></script>
   <script type="module" src="/js/leaderboard.js" charset="utf-8"></script>
-  <script type="module" src="/js/carbon-trading.js" charset="utf-8"></script>
   <script type="module" src="/js/api-client.js" charset="utf-8"></script>
   <script type="module" src="/js/blackbox-shop.js" charset="utf-8"></script>
   <script type="module" src="/js/ign-carto.js" charset="utf-8"></script>
   <script type="module" src="/js/certificate.js" charset="utf-8"></script>
   <script type="module" src="/js/rgpd-cnil.js" charset="utf-8"></script>
-  <script type="module" src="/js/anti-theft.js" charset="utf-8"></script>
   <script type="module" src="/js/obd-bluetooth.js" charset="utf-8"></script>
   <script type="module" src="/js/weather-assistant.js" charset="utf-8"></script>
   <script type="module" src="/js/social-radar.js" charset="utf-8"></script>

@@ -284,18 +284,11 @@ class OracleVoice {
                 case "MENU":
                     window.toggleMenu();
                     break;
-                case "GHOST_MODE":
-                    if (window.GhostRider && window.GhostRider.toggleGhostMode) window.GhostRider.toggleGhostMode(true);
-                    break;
                 case "CORTEGE":
-                    if (window.CortegeMode && window.CortegeMode.start) window.CortegeMode.start();
+                    if (window.CortegeSystem) window.CortegeSystem.showModal();
                     break;
                 case "LAWYER":
                     if (window.PocketLawyer && window.PocketLawyer.toggleLawyer) window.PocketLawyer.toggleLawyer();
-                    break;
-                case "LOCK":
-                    if (window.SentinelV2 && window.SentinelV2.arm) window.SentinelV2.arm();
-                    else if (window.Sentinel && window.Sentinel.arm) window.Sentinel.arm();
                     break;
             }
             // Si l'IA a géré la commande, on s'arrête ici
@@ -311,14 +304,15 @@ class OracleVoice {
     // ── Dangers & Alertes ──
     if (commandText.match(/(alerte rouge|danger immédiat|chauffard|accident)/i)) {
         if (typeof window.saveHazard === "function") {
-            window.saveHazard("danger_immediat", commandText);
-            reply(["Alerte rouge signalée au réseau. Ralentissez immédiatement.", "Danger extrême signalé. Soyez très prudent."]);
+            if (await window.saveHazard("danger_immediat")) reply(["Alerte rouge signalée au réseau. Ralentissez immédiatement.", "Danger extrême signalé. Soyez très prudent."]);
+            else reply("Signalement non envoyé.");
         }
     } 
     else if (commandText.match(/(danger|radar|police|contrôle)/i)) {
         if (typeof window.saveHazard === "function") {
-            window.saveHazard("radar");
-            reply(["C'est noté, j'ai signalé la zone à la communauté.", "Information transmise au réseau. Gardez l'œil ouvert."]);
+            const type = /police|contrôle/i.test(commandText) ? "Police" : /radar/i.test(commandText) ? "radar" : "danger";
+            if (await window.saveHazard(type)) reply(["C'est noté, j'ai signalé la zone à la communauté.", "Information transmise au réseau. Gardez l'œil ouvert."]);
+            else reply("Signalement non envoyé.");
         }
     }
     // ── Vitesse & Dashboard ──
@@ -439,7 +433,7 @@ class OracleVoice {
     }
     // ── Marketplace & Wallet ──
     else if (commandText.match(/(solde|points|bvc|combien j'ai)/gi)) {
-        const solde = window.session?.bvc_points || 0;
+        const solde = window.BVCManager?.balance ?? 0;
         reply([`Votre compte affiche ${solde} points mon50cc.`, `Vous avez ${solde} crédits mon50cc en banque.`]);
     }
     else if (commandText.match(/(cherche|trouver|acheter)/gi)) {
@@ -460,17 +454,8 @@ class OracleVoice {
         }
     }
     else if (commandText.match(/(mode cortège|convoi|balade)/i)) {
-        reply("Système de convoi enclenché. Regroupement imminent.");
-        if (window.CortegeMode && window.CortegeMode.start) window.CortegeMode.start();
-    }
-    else if (commandText.match(/(mode fantôme|ghost rider)/i)) {
-        reply(["Mode furtif activé. Vous avez disparu des radars.", "Brouillage des signaux en cours. Mode Fantôme actif."]);
-        if (window.GhostRider && window.GhostRider.toggleGhostMode) window.GhostRider.toggleGhostMode(true);
-    }
-    else if (commandText.match(/(verrouille|sécurité|alarme)/i)) {
-        reply("Boucliers activés. Sentinelle en ligne.");
-        if (window.SentinelV2 && window.SentinelV2.arm) window.SentinelV2.arm();
-        else if (window.Sentinel && window.Sentinel.arm) window.Sentinel.arm();
+        reply("J'ouvre le Cortège.");
+        if (window.CortegeSystem) window.CortegeSystem.showModal();
     }
     // ── Easter Eggs & Conversations ──
     else if (commandText.match(/(merci|t'es le meilleur|super)/i)) {

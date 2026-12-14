@@ -84,7 +84,6 @@ export const PHRASES = {
   "Mode Voiturette détecté. Temps de trajet ajusté car vous ne pouvez pas remonter les files de trafic.": { en: "Microcar mode detected. Travel time adjusted because you cannot filter through traffic.", es: "Modo coche sin carné detectado. Tiempo de trayecto ajustado porque no puede adelantar entre las filas." },
   "Mode Duo détecté. Le temps de trajet a été augmenté pour anticiper la perte de puissance en montée.": { en: "Two-up mode detected. Travel time increased to allow for lost power uphill.", es: "Modo con pasajero detectado. Se ha aumentado el tiempo de trayecto por la pérdida de potencia en las subidas." },
   "Mode rodage activé. Ménagez votre moteur.": { en: "Break-in mode on. Go easy on your engine.", es: "Modo rodaje activado. Cuide su motor." },
-  "Mode Rodage activé.": { en: "Break-in mode on.", es: "Modo rodaje activado." },
   "Alerte Verglas et adhérence réduite détectée. Grip en dessous de 50 pour cent.": { en: "Black ice and reduced grip detected. Grip below 50 percent.", es: "Hielo y adherencia reducida detectados. Agarre por debajo del 50 por ciento." },
   "Mode Rodage désactivé.": { en: "Break-in mode off.", es: "Modo rodaje desactivado." },
   "Mode Éco activé pour des performances optimales.": { en: "Eco mode on for optimal performance.", es: "Modo eco activado para un rendimiento óptimo." },
@@ -111,20 +110,19 @@ export const PHRASES = {
   "Alerte de détresse envoyée à la communauté.": { en: "Distress alert sent to the community.", es: "Alerta de socorro enviada a la comunidad." },
   "Rythme cardiaque élevé détecté. Respirez calmement pour votre sécurité.": { en: "High heart rate detected. Breathe calmly for your safety.", es: "Frecuencia cardíaca alta detectada. Respire con calma por su seguridad." },
   "Mode furtif activé. Concentration maximale.": { en: "Stealth mode on. Full focus.", es: "Modo sigiloso activado. Máxima concentración." },
-  "Vigilance rouge détectée. Vous roulez depuis 45 minutes supplémentaires. Nexus Atlas vous demande d'effectuer une pause immédiate et de vous hydrater abondamment !": { en: "Red alert. You have been riding for another 45 minutes. Nexus Atlas asks you to take a break now and drink plenty of water!", es: "Alerta roja. Lleva 45 minutos más conduciendo. ¡Nexus Atlas le pide que haga una pausa ahora mismo y beba mucha agua!" },
+  "Vous avez gagné 12 points mon50cc pour ce trajet.": { en: "You earned 12 mon50cc points for this trip.", es: "Ha ganado 12 puntos mon50cc por este trayecto." },
   "Vous roulez depuis 45 minutes. Attention à la fatigue, envisagez une pause bientôt.": { en: "You have been riding for 45 minutes. Watch out for fatigue and consider a break soon.", es: "Lleva 45 minutos conduciendo. Cuidado con el cansancio, piense en hacer una pausa pronto." },
 
   // --- Antivol, parking, sentinelle ---
-  "Mode Sentinelle activé. Périmètre sécurisé. Je surveille l'accéléromètre.": { en: "Sentinel mode on. Perimeter secured. I am monitoring the accelerometer.", es: "Modo centinela activado. Perímetro asegurado. Vigilo el acelerómetro." },
-  "Mode Sentinelle désactivé.": { en: "Sentinel mode off.", es: "Modo centinela desactivado." },
-  "ALERTE : Mouvement suspect détecté. Enregistrement Sentinel activé.": { en: "ALERT: suspicious movement detected. Sentinel recording started.", es: "ALERTA: movimiento sospechoso detectado. Grabación centinela activada." },
   "Mode parking activé. Votre scooter est sous surveillance.": { en: "Parking mode on. Your scooter is being watched.", es: "Modo aparcamiento activado. Su scooter está vigilado." },
   "Mode parking désactivé.": { en: "Parking mode off.", es: "Modo aparcamiento desactivado." },
   "Alerte ! Mouvement suspect détecté sur votre scooter !": { en: "Alert! Suspicious movement detected on your scooter!", es: "¡Alerta! ¡Movimiento sospechoso detectado en su scooter!" },
 
   // --- Dangers et météo ---
-  "Merci, signalement mis à jour.": { en: "Thank you, report updated.", es: "Gracias, aviso actualizado." },
   "Merci de votre vigilance.": { en: "Thank you for staying alert.", es: "Gracias por su atención." },
+  "Merci, votre réponse est envoyée.": { en: "Thank you, your answer has been sent.", es: "Gracias, su respuesta se ha enviado." },
+  "Votre réponse n'a pas pu être envoyée.": { en: "Your answer could not be sent.", es: "No se ha podido enviar su respuesta." },
+  "Signalement non envoyé.": { en: "Report not sent.", es: "Aviso no enviado." },
   "Signalement validé. Vous gagnez de l'expérience.": { en: "Report confirmed. You gain experience.", es: "Aviso validado. Gana experiencia." },
   "Alerte choc violent détecté. Signalement automatique de route dégradée envoyé à la communauté.": { en: "Violent impact detected. A damaged-road report has been sent to the community automatically.", es: "Impacto violento detectado. Se ha enviado automáticamente un aviso de carretera en mal estado a la comunidad." },
   "Attention, zone rouge détectée. Risque d'accident élevé, ralentissez.": { en: "Caution, red zone detected. High accident risk, slow down.", es: "Atención, zona roja detectada. Riesgo alto de accidente, reduzca la velocidad." },
@@ -137,14 +135,13 @@ export const PHRASES = {
   "Animal signalé sur la chaussée, ralentissez.": { en: "Animal reported on the road, slow down.", es: "Animal señalado en la calzada, reduzca la velocidad." },
   "Route inondée signalée. Évitez cette zone.": { en: "Flooded road reported. Avoid this area.", es: "Carretera inundada señalada. Evite esta zona." },
   "Alerte de sécurité absolue. Vigilance Rouge Météo France en cours.": { en: "Maximum safety alert. Météo-France red warning in force.", es: "Alerta de seguridad máxima. Alerta roja de Météo-France en curso." },
-  "VIGILANCE ROUGE DÉTECTÉE : Conditions météorologiques extrêmes.": { en: "RED ALERT: extreme weather conditions.", es: "ALERTA ROJA: condiciones meteorológicas extremas." },
   "Alerte météo. Pluie détectée sur votre itinéraire. Adhérence réduite, ralentissez.": { en: "Weather alert. Rain on your route. Reduced grip, slow down.", es: "Alerta meteorológica. Lluvia en su ruta. Menos adherencia, reduzca la velocidad." },
   "Alerte météo. Fortes rafales de vent. Maintenez fermement votre guidon.": { en: "Weather alert. Strong gusts of wind. Hold your handlebars firmly.", es: "Alerta meteorológica. Fuertes ráfagas de viento. Sujete bien el manillar." },
   "Alerte critique. Température proche de zéro. Risque extrême de verglas.": { en: "Critical alert. Temperature close to zero. Extreme risk of black ice.", es: "Alerta crítica. Temperatura cercana a cero. Riesgo extremo de hielo." },
   "Orage en cours sur votre secteur. Évitez de rouler si possible.": { en: "Thunderstorm in your area. Avoid riding if you can.", es: "Tormenta en su zona. Evite circular si es posible." },
-  "Neige ou pluie verglaçante en cours. Route glissante : roulez très doucement.": { en: "Snow or freezing rain. Slippery road: ride very slowly.", es: "Nieve o lluvia helada. Carretera resbaladiza: circule muy despacio." },
+  "Neige, grêle ou verglas sur votre secteur. Route glissante : roulez très doucement.": { en: "Snow, hail or black ice in your area. Slippery road: ride very slowly.", es: "Nieve, granizo o hielo en su zona. Carretera resbaladiza: circule muy despacio." },
   "Pluie en cours. Chaussée glissante : augmentez vos distances de sécurité.": { en: "It is raining. Slippery road: increase your following distance.", es: "Está lloviendo. Calzada resbaladiza: aumente la distancia de seguridad." },
-  "Brouillard en cours. Allumez vos feux et réduisez votre vitesse.": { en: "Fog. Turn on your lights and slow down.", es: "Niebla. Encienda las luces y reduzca la velocidad." },
+  "Visibilité réduite (moins de 1 km). Allumez vos feux et réduisez votre vitesse.": { en: "Reduced visibility (under 1 km). Turn on your lights and slow down.", es: "Visibilidad reducida (menos de 1 km). Encienda las luces y reduzca la velocidad." },
   "Trajet de nuit : vérifiez vos feux et portez un équipement visible.": { en: "Riding at night: check your lights and wear visible gear.", es: "Trayecto nocturno: compruebe las luces y lleve ropa visible." },
   "Pas de pluie actuellement sur votre secteur. Bonne route !": { en: "No rain in your area right now. Ride safe!", es: "Ahora mismo no llueve en su zona. ¡Buen viaje!" },
 
@@ -165,8 +162,6 @@ export const PHRASES = {
   "Félicitations, vous avez sécurisé un butin secret !": { en: "Congratulations, you secured a secret loot!", es: "¡Enhorabuena, ha conseguido un botín secreto!" },
   "Lien de parrainage détecté. Roulez pour débloquer vos premières récompenses !": { en: "Referral link detected. Ride to unlock your first rewards!", es: "Enlace de recomendación detectado. ¡Conduzca para desbloquear sus primeras recompensas!" },
   "Trajet parfait. Votre conduite prudente a rapporté un bonus à votre parrain !": { en: "Perfect trip. Your careful riding earned your sponsor a bonus!", es: "Trayecto perfecto. ¡Su conducción prudente ha dado un bono a su padrino!" },
-  "Accès à votre espace fidélité.": { en: "Opening your loyalty area.", es: "Accediendo a su espacio de fidelidad." },
-  "Vous avez gagné 12 points mon50cc pour ce trajet sécurisé.": { en: "You earned 12 mon50cc points for this safe trip.", es: "Ha ganado 12 puntos mon50cc por este trayecto seguro." },
   "Enregistrement du Roadbook démarré.": { en: "Roadbook recording started.", es: "Grabación del roadbook iniciada." },
   "Roadbook sauvegardé avec succès.": { en: "Roadbook saved.", es: "Roadbook guardado." },
 
@@ -228,12 +223,7 @@ export const PHRASES = {
   "Preuve horodatée certifiée et enregistrée dans votre galerie.": { en: "Time-stamped proof certified and saved to your gallery.", es: "Prueba con fecha y hora certificada y guardada en su galería." },
   "Document chiffré et enregistré dans votre coffre-fort numérique.": { en: "Document encrypted and saved in your digital vault.", es: "Documento cifrado y guardado en su caja fuerte digital." },
   "Vérification biométrique pour accès au coffre-fort.": { en: "Biometric check to open the vault.", es: "Verificación biométrica para acceder a la caja fuerte." },
-  "Trajet terminé. Score écologique excellent. Certificat d'économie d'énergie généré avec succès.": { en: "Trip finished. Excellent eco score. Energy saving certificate generated.", es: "Trayecto terminado. Puntuación ecológica excelente. Certificado de ahorro de energía generado." },
-  "Trajet terminé. Conduite trop agressive, aucun certificat carbone délivré.": { en: "Trip finished. Riding too aggressive, no carbon certificate issued.", es: "Trayecto terminado. Conducción demasiado agresiva, no se emite certificado de carbono." },
-  "Accès à la salle de marché du carbone. Des mégacorporations attendent d'acheter vos certificats.": { en: "Entering the carbon trading room. Megacorporations are waiting to buy your certificates.", es: "Entrando en la sala de mercado del carbono. Megacorporaciones esperan para comprar sus certificados." },
   "Transaction validée. Certificats vendus aux industries polluantes. Fonds transférés sur votre portefeuille.": { en: "Transaction confirmed. Certificates sold to polluting industries. Funds transferred to your wallet.", es: "Transacción validada. Certificados vendidos a industrias contaminantes. Fondos transferidos a su cartera." },
-  "Le marché des certificats carbone n'est pas encore ouvert.": { en: "The carbon certificate market is not open yet.", es: "El mercado de certificados de carbono aún no está abierto." },
-  "La revente de certificats n'est pas encore disponible. Vos certificats sont conservés.": { en: "Selling certificates is not available yet. Your certificates are kept.", es: "La venta de certificados aún no está disponible. Sus certificados se conservan." },
   "Vous ne possédez aucun certificat à vendre.": { en: "You have no certificates to sell.", es: "No tiene ningún certificado para vender." },
   "Publication Facebook réussie.": { en: "Facebook post published.", es: "Publicación en Facebook realizada." },
 
@@ -279,7 +269,8 @@ export const PHRASES = {
 export const PATTERNS = [
   { re: /^Content de vous revoir, (.+)\. Systèmes opérationnels\.$/, en: "Welcome back, $1. Systems operational.", es: "Bienvenido de nuevo, $1. Sistemas operativos." },
   { re: /^Attention, (.+) signalé à environ 500 mètres\. Restez vigilant\.$/, en: "Caution, $1 reported about 500 metres ahead. Stay alert.", es: "Atención, $1 señalado a unos 500 metros. Manténgase alerta." },
-  { re: /^Attention : (.+) signalé à proximité\.$/, en: "Caution: $1 reported nearby.", es: "Atención: $1 señalado cerca." },
+  { re: /^Attention, danger immédiat signalé à (.+) mètres\. Restez vigilant\.$/, en: "Caution, immediate danger reported $1 metres away. Stay alert.", es: "Atención, peligro inmediato señalado a $1 metros. Manténgase alerta." },
+  { re: /^Attention, signalé à proximité : (.+)\.$/, en: "Caution, reported nearby: $1.", es: "Atención, señalado cerca: $1." },
   { re: /^Entretien (.+) sauvegardé dans le cloud\.$/, en: "Service $1 saved to the cloud.", es: "Mantenimiento $1 guardado en la nube." },
   { re: /^Escouade (.+) rejointe\. Activation du radar partagé\.$/, en: "Squad $1 joined. Shared radar on.", es: "Escuadra $1 unida. Radar compartido activado." },
   { re: /^Alerte Safe Ride : (.+) sur votre itinéraire\. Équipez-vous et soyez très prudent avant de prendre la route\.$/, en: "Safe Ride alert: $1 on your route. Gear up and be very careful before setting off.", es: "Alerta Safe Ride: $1 en su ruta. Equípese y tenga mucho cuidado antes de salir." },
@@ -291,7 +282,6 @@ export const PATTERNS = [
   { re: /^Attention, (.+) est décroché à plus de 500 mètres derrière vous\.$/, en: "Caution, $1 has fallen more than 500 metres behind you.", es: "Atención, $1 se ha quedado a más de 500 metros detrás de usted." },
   { re: /^Cortège\. (.+) signale : (.+)$/, en: "Group ride. $1 reports: $2", es: "Cortejo. $1 informa: $2" },
   { re: /^Alerte Crew ! Le gang (.+) vient de s'emparer du secteur (.+)\.$/, en: "Crew alert! The gang $1 has just taken sector $2.", es: "¡Alerta crew! La banda $1 acaba de hacerse con el sector $2." },
-  { re: /^(.+) signalé\. Merci de protéger la communauté\.$/, en: "$1 reported. Thank you for protecting the community.", es: "$1 señalado. Gracias por proteger a la comunidad." },
   { re: /^Attention\. (.+)\. Votre score de conduite baisse\.$/, en: "Caution. $1. Your riding score is dropping.", es: "Atención. $1. Su puntuación de conducción baja." },
   { re: /^Entretien enregistré pour : (.+)\.$/, en: "Service saved for: $1.", es: "Mantenimiento registrado para: $1." },
   { re: /^Analyse terminée\. Pic à (.+) décibels\. Échappement homologué\.$/, en: "Analysis complete. Peak at $1 decibels. Exhaust is road-legal.", es: "Análisis terminado. Pico de $1 decibelios. Escape homologado." },
@@ -308,7 +298,7 @@ export const PATTERNS = [
   { re: /^Il vous reste (.+), soit environ (\d+) minutes?\.$/, en: "$1 to go, about $2 minutes.", es: "Le quedan $1, unos $2 minutos." },
   { re: /^Il vous reste (.+), soit environ (\d+) heures\.$/, en: "$1 to go, about $2 hours.", es: "Le quedan $1, unas $2 horas." },
   // Conseils météo à valeur variable (weather-advice.js)
-  { re: /^Vent fort \((.+) km\/h\)\. Attention aux rafales sur deux-roues\.$/, en: "Strong wind ($1 km/h). Watch out for gusts on two wheels.", es: "Viento fuerte ($1 km/h). Cuidado con las ráfagas en dos ruedas." },
+  { re: /^Rafales à (.+) km\/h\. Prudence sur deux-roues\.$/, en: "Gusts up to $1 km/h. Take care on two wheels.", es: "Ráfagas de $1 km/h. Precaución en dos ruedas." },
   { re: /^Il fait (.+) °C : risque de verglas par endroits\. Gants recommandés\.$/, en: "It is $1 °C: risk of black ice in places. Gloves recommended.", es: "Hace $1 °C: riesgo de hielo en algunos tramos. Se recomiendan guantes." },
 ];
 
@@ -322,7 +312,6 @@ export const PREFIXES = {
   "Échec de la publication : ": { en: "Publishing failed: ", es: "Error de publicación: " },
   "Alerte IA Prédictive : Composants critiques détectés : ": { en: "Predictive AI alert: critical components detected: ", es: "Alerta de IA predictiva: componentes críticos detectados: " },
   "Maintenance du composant ": { en: "Maintenance of component ", es: "Mantenimiento del componente " },
-  "Trajet terminé. Félicitations, vous avez économisé ": { en: "Trip finished. Congratulations, you saved ", es: "Trayecto terminado. Enhorabuena, ha ahorrado " },
   "Intelligence prédictive activée. Itinéraire vers ": { en: "Predictive intelligence on. Route to ", es: "Inteligencia predictiva activada. Ruta hacia " },
 };
 

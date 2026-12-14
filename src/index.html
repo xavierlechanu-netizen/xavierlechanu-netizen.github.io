@@ -15,7 +15,7 @@
     <!-- SEO Meta Tags Avancés -->
     <meta
       name="description"
-      content="L'application indispensable pour les conducteurs de 50cc et Voitures Sans Permis (Aixam, Ligier, Ami). GPS sans autoroute, vignette Crit'Air et zones à faibles émissions, Ange Gardien (détection de chute) et communauté de pilotes."
+      content="GPS gratuit sans autoroute pour 50 cc et voitures sans permis : guidage vocal, vignette Crit’Air, alerte ZFE, détection de chute (application ouverte)."
     />
     <meta
       name="keywords"
@@ -25,11 +25,11 @@
     <!-- Open Graph (Facebook/Twitter) -->
     <meta
       property="og:title"
-      content="mon 50cc et moi | L'Ange Gardien des 50cc & VSP"
+      content="GPS sans autoroute pour 50 cc et voitures sans permis | mon50ccetmoi"
     />
     <meta
       property="og:description"
-      content="Le copilote pour rouler en sécurité en 50cc et VSP : GPS sans autoroute, guidage vocal, vignette Crit'Air et détection de chute."
+      content="GPS gratuit sans autoroute pour 50 cc et voitures sans permis : guidage vocal, vignette Crit’Air, alerte ZFE, détection de chute (application ouverte)."
     />
     <meta
       property="og:image"
@@ -62,6 +62,21 @@
           "Signalement des dangers de la route par la communauté",
           "Alerte SOS par SMS aux proches (anges gardiens)",
           "Carnet d'entretien tenu par les garages partenaires"
+        ]
+      }
+    </script>
+    <!-- Google conseille cette balise sur l'accueil seulement (developers.google.com/search/docs/appearance/structured-data/organization) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "mon 50cc et moi",
+        "url": "https://mon50ccetmoi.com",
+        "logo": "https://mon50ccetmoi.com/assets/icons/icon-512x512.png",
+        "sameAs": [
+          "https://www.facebook.com/people/Mon50ccetmoicom/61592568216340/",
+          "https://www.youtube.com/@mon50ccetmoi",
+          "https://play.google.com/store/apps/details?id=com.mon50ccetmoi.twa"
         ]
       }
     </script>
@@ -128,7 +143,8 @@
       footer .logo { margin-bottom: 12px; }
       .social-icons, .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 24px; margin-top: 18px; }
       .social-icons a, .footer-links a { color: var(--gris); text-decoration: none; }
-      .social-icons a { font-size: 1.4rem; }
+      .social-icons a { display: inline-flex; align-items: center; gap: 8px; }
+      .social-icons i { font-size: 1.4rem; }
       footer a:hover { color: var(--cyan); }
 
       @media (max-width: 760px) {
@@ -291,7 +307,7 @@
         </figure>
         <div>
           <h2>Ange Gardien</h2>
-          <p>En cas de choc détecté par votre téléphone, un compte à rebours vous laisse 10 secondes pour l'annuler, puis l'application alerte vos contacts d'urgence avec votre position (par SMS depuis votre téléphone, en attendant l'envoi automatique).</p>
+          <p>Le bouton SOS ouvre un compte à rebours de 15 secondes pour l'annuler. Sans annulation, l'application est conçue pour envoyer un SMS d'alerte à vos contacts d'urgence avec un lien vers votre position. La détection automatique de choc est encore en essai.</p>
           <p class="rappel">Elle ne remplace pas le 112.</p>
         </div>
       </div>
@@ -300,11 +316,11 @@
     <section class="duo large">
       <div>
         <h2>Navigation 100% Adaptée</h2>
-        <p>Oubliez les détours imprévus sur voies rapides. Notre GPS calcule des itinéraires sans autoroute, adaptés aux 50cc et VSP (Ami, Ligier...), avec guidage vocal, météo et alertes à l'entrée des zones à faibles émissions.</p>
+        <p>Oubliez les détours imprévus sur voies rapides. Notre GPS calcule des itinéraires sans autoroute, adaptés aux 50cc et VSP (Ami, Ligier...), avec une alerte à l'entrée des zones à faibles émissions.</p>
       </div>
       <div>
         <h2>Vignette Crit'Air</h2>
-        <p>Connaissez la classe Crit'Air de votre véhicule en quelques secondes et commandez votre vignette au vrai prix, sur le site officiel de l'État.</p>
+        <p>Le calcul de la classe Crit'Air se trouve dans « Mon Véhicule », réservé aux comptes GOLD (pas en vente pour l'instant). La vignette, elle, se commande au vrai prix, uniquement sur le site officiel de l'État.</p>
       </div>
     </section>
 
@@ -331,13 +347,16 @@
       <p>Application indépendante, non affiliée au gouvernement.</p>
       
       <div class="social-icons">
-        <a href="https://www.facebook.com/people/Mon50ccetmoicom/61592568216340/" target="_blank" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+        <a href="https://www.facebook.com/people/Mon50ccetmoicom/61592568216340/" target="_blank" rel="noopener"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i> Suivez-nous sur Facebook</a>
         <a href="https://www.youtube.com/@mon50ccetmoi" target="_blank" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
       </div>
 
       <div class="footer-links">
         <a href="garage.html">Espace Garage Pro</a>
         <a href="assureur.html">Espace Assureur</a>
+        <a href="partenaires.html">Partenaires</a>
+        <a href="radar-danger.html">Radar des dangers</a>
+        <a href="contrat-de-route.html">Contrat de Route</a>
         <a href="mentions-legales.html">Mentions Légales</a>
         <a href="sources.html">Sources officielles</a>
         <a href="privacy.html">Confidentialité</a>
@@ -345,28 +364,6 @@
         <a href="mailto:contact@mon50ccetmoi.com">Contact</a>
       </div>
     </footer>
-
-    <!-- SEO Semantic Invisible Block -->
-    <div style="display: none" aria-hidden="true">
-      <h2>
-        L'application de référence pour les Voitures Sans Permis (VSP) et
-        Scooters 50cc
-      </h2>
-      <p>
-        Que vous rouliez en
-        <strong
-          >Aixam, Ligier, Microcar, Citroën Ami, Chatenet, Casalini</strong
-        >
-        ou en scooter comme le
-        <strong>Peugeot Kisbee, Yamaha Neo's, Piaggio Zip, Sym, Kymco</strong>,
-        mon50ccetmoi est l'application GPS et sécurité de référence.
-      </p>
-      <p>
-        Nous proposons un itinéraire sans autoroute avec guidage vocal, la
-        vignette Crit'Air et les alertes de zones à faibles émissions, et une
-        alerte SOS en cas de chute, tant que l'application est ouverte pendant le trajet.
-      </p>
-    </div>
 
     <!-- Scripts pour l'authentification Invité -->
     <script type="module" src="/js/config.js" charset="utf-8"></script>
