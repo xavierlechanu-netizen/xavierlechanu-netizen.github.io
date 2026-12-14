@@ -5,7 +5,7 @@ const TUILE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQ
 
 /**
  * Tuiles du Plan IGN servies sur place : le vrai serveur peut mettre plusieurs secondes par tuile
- * (essai du 14/12/2026 : 2 à 9 s, une 503), et une tuile qui traîne empêche la page de finir de charger.
+ * (essai du 14/12/2026 : 2 à 9 s, une 503), et l'essai sans réseau gardait alors trop peu de tuiles.
  * Route du contexte : elle attrape aussi les tuiles demandées par le service worker.
  */
 export async function fakeIgnTiles(context) {
@@ -16,7 +16,6 @@ export async function fakeIgnTiles(context) {
 
 /** Ouvre une page en relevant les erreurs JS et les fichiers du site manquants. */
 export async function openAndWatch(page, url, { settleMs = 1500 } = {}) {
-  await fakeIgnTiles(page.context());
   const pageErrors = [];
   const missing = [];
   page.on("pageerror", (err) => pageErrors.push(String(err.message || err).slice(0, 300)));

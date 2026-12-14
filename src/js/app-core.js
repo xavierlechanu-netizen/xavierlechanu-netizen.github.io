@@ -7,7 +7,7 @@ import {
   configureGps, hasLocationConsent, checkLegalConsent, showGpsBanner, hideGpsBanner,
   startGeolocation, activateLowAccuracyFallback, stopLowAccuracyFallback,
 } from './gps-tracking.js';
-import { checkHazardProximity, showHazardConfirmation } from './hazard-alerts.js';
+import { checkHazardProximity } from './hazard-alerts.js';
 import { checkZfeEntry } from './zfe-zones.js';
 import { checkAccidentZone } from './accident-zones.js';
 import { onGpsFix } from './route-guidance.js';
@@ -777,7 +777,6 @@ registerAction('getSmoothedSpeed', getSmoothedSpeed);
 registerAction('updatePosition', updatePosition);
 registerAction('getDistance', getDistance);
 registerAction('checkHazardProximity', checkHazardProximity);
-registerAction('showHazardConfirmation', showHazardConfirmation);
 registerAction('vibrate', vibrate);
 registerAction('speak', speak);
 registerAction('checkNightMode', checkNightMode);
