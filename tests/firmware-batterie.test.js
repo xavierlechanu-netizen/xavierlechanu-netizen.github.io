@@ -12,5 +12,5 @@ test("tant qu'il n'y a pas de lecture ADC, la tension vaut 0 (inconnue)", () => 
 });
 
 test("« inconnue » ne passe pas pour une batterie faible (l'accident serait signé trop tôt)", () => {
-  expect(main).toMatch(/mv > 0 && mv < BATTERY_LOW_MV/);
+  expect(main).toMatch(/vbat > 0 && vbat < BATTERY_LOW_MV/);
 });

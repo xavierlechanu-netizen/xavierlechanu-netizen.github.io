@@ -74,11 +74,15 @@ describeIf("Mise à jour automatique du site (auto-update.sh)", () => {
     expect(r.stdout).toMatch(/code de l'API a changé/);
   });
 
-  test.each(["sovereign-core/deploy/Caddyfile", "sovereign-core/docker-compose.vps.yml"])(
-    "%s changé : signale qu'il faut l'appliquer à la main", (file) => {
-      commit(origin, file, "x", "réglage");
-      expect(run().stdout).toMatch(/Caddy ou Docker ont changé.*--force-recreate caddy/);
-    });
+  test("Caddyfile changé : dit de recréer Caddy", () => {
+    commit(origin, "sovereign-core/deploy/Caddyfile", "x", "caddy");
+    expect(run().stdout).toMatch(/--force-recreate caddy/);
+  });
+
+  test("docker-compose.vps.yml changé : dit de l'appliquer", () => {
+    commit(origin, "sovereign-core/docker-compose.vps.yml", "x", "compose");
+    expect(run().stdout).toMatch(/Docker Compose a changé.*up -d/);
+  });
 
   // L'image de l'API embarque aussi ces fichiers (prix, points, factures…) : voir le Dockerfile
   test("code partagé functions/api changé : le signale aussi", () => {

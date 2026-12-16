@@ -64,25 +64,6 @@ window.shareApp = async function () {
   } catch (err) {}
 };
 
-window.submitMecaV3 = function () {
-  const q = document.getElementById("meca-query").value;
-  const res = document.getElementById("meca-response");
-  if (!q) return;
-  // eslint-disable-next-line no-restricted-syntax
-res.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Analyse des capteurs...';
-  setTimeout(() => {
-    // eslint-disable-next-line no-restricted-syntax
-res.innerHTML = `<div style="background:rgba(255,183,3,0.1); padding:15px; border-radius:10px; border-left:4px solid #ffb703;">
-            <strong>Diagnostic IA:</strong><br>
-            Il est probable que votre bougie soit encrassée ou que le gicleur de votre carburateur soit bouché. 
-            Vérifiez l'étincelle et nettoyez votre cuve.
-            <div style="margin-top:10px; font-size:0.75rem; color:#888; border-top:1px solid #555; padding-top:5px;">
-              Avertissement (AI Act) : Aide indicative générée par IA. <strong>Soumis à contrôle humain.</strong>
-            </div>
-        </div>`;
-  }, 2000);
-};
-
 // --- DÉTECTEUR DE CHUTE ---
 let measuringImpact = false; // essai de choc en cours : aucune alerte, donc aucun SMS
 let shockAt = 0;
@@ -262,7 +243,11 @@ div.innerHTML = `
 window.cancelFallAlert = function () {
   clearInterval(window.fallAlertInterval);
   const el = document.getElementById("fall-screen");
-  if (el) el.remove();
+  if (el && el.dataset.detresse && el.querySelector("#sos-countdown")) {
+    // Détresse : annuler l'alerte ne doit pas faire disparaître le 3114 ; FERMER retire l'écran
+    el.dataset.fini = "1"; // une vraie alerte suivante remplace cet écran
+    renderSosScreen(el, { title: "ALERTE ANNULÉE", color: "#fff", text: "Vos proches ne sont pas prévenus.", buttons: [sosButton("📞 APPELER LE 112", "tel:112", "#ff0000")] });
+  } else if (el) el.remove();
   if (typeof speak === "function") speak("Alerte annulée.");
 };
 
@@ -277,6 +262,15 @@ function sosButton(label, href, background, color = "#fff") {
   return a;
 }
 
+const distressButton = () => sosButton("📞 3114 — PRÉVENTION DU SUICIDE", "tel:3114", "#fff", "#000");
+
+window.showDistressHelp = function () {
+  const div = document.getElementById("fall-screen");
+  if (!div || div.dataset.detresse) return;
+  div.dataset.detresse = "1";
+  div.prepend(distressButton());
+};
+
 function renderSosScreen(div, { title, color, text, buttons }) {
   div.replaceChildren();
   const h1 = document.createElement("h1");
@@ -289,7 +283,7 @@ function renderSosScreen(div, { title, color, text, buttons }) {
   close.textContent = "FERMER";
   close.setAttribute("data-action", "window.cancelFallAlert()");
   close.style.cssText = "margin-top:20px; padding:12px 28px; background:rgba(255,255,255,0.1); color:#fff; border:1px solid #fff; border-radius:50px; font-weight:bold;";
-  div.append(h1, p, ...buttons, close);
+  div.append(h1, p, ...(div.dataset.detresse ? [distressButton()] : []), ...buttons, close);
 }
 
 window.executeAngeGardienProtocol = async function () {
@@ -365,81 +359,5 @@ window.saveGuardianContacts = function () {
 // Déconnexion : window.logout (auth.js). La copie qui était ici, chargée après, la remplaçait et
 // laissait la session et le jeton SOS sur le téléphone (audit du 12/12/2026).
 
-window.updateTicker = function () {
-  const t = document.getElementById("ticker-text");
-  if (t)
-    // eslint-disable-next-line no-restricted-syntax
-t.innerHTML = `Bienvenue sur mon50ccetmoi v110.00.00 SILVER EDITION ! Prudence sur la route. 🛵💨`;
-};
-window.updateTicker();
-setInterval(window.updateTicker, 60000);
-
-window.addMaintLog = function () {
-  const action = prompt("Quel entretien avez-vous fait ? (ex: Vidange)");
-  if (!action) return;
-  const history = JSON.parse(secureGetItem("maint_history") || "[]");
-  history.push({ date: new Date().toLocaleDateString(), action });
-  secureSetItem("maint_history", JSON.stringify(history));
-};
-
-window.toggleParkingMode = function () {
-  isParkingMode = !isParkingMode;
-  const btn = document.getElementById("btn-parking-toggle");
-  if (isParkingMode) {
-    parkingStartPos = currentPosition;
-    // eslint-disable-next-line no-restricted-syntax
-btn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Mode Parking : ON';
-    btn.classList.add("parking-active");
-    speak("Mode parking activé. Votre scooter est sous surveillance.");
-  } else {
-    // eslint-disable-next-line no-restricted-syntax
-btn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Mode Parking : OFF';
-    btn.classList.remove("parking-active");
-    speak("Mode parking désactivé.");
-  }
-  toggleMenu();
-};
-
-function handleParkingMode(lat, lng) {
-  if (!isParkingMode || !parkingStartPos) return;
-  const p1 = new google.maps.LatLng(parkingStartPos.lat, parkingStartPos.lng);
-  const p2 = new google.maps.LatLng(lat, lng);
-  const dist = google.maps.geometry.spherical.computeDistanceBetween(p1, p2);
-
-  if (dist > 30) {
-    // Alerte si le scoot bouge de plus de 30m
-    speak("Alerte ! Mouvement suspect détecté sur votre scooter !");
-    triggerFallAlert(); // Reuse the high-intensity alert UI
-    isParkingMode = false;
-    document
-      .getElementById("btn-parking-toggle")
-      .classList.remove("parking-active");
-  }
-}
-
-function handlePerfTracking(speedKmh) {
-  const perfHud = document.getElementById("perf-hud");
-  const perfTimeEl = document.getElementById("perf-timer");
-  if (!perfHud || !perfTimeEl) return;
-
-  if (speedKmh === 0 && !isPerfTracking) {
-    isPerfTracking = true;
-    perfStartTime = null;
-    perfHud.classList.remove("hidden");
-    perfTimeEl.textContent = "0-50: Prêt...";
-  } else if (speedKmh > 2 && isPerfTracking && !perfStartTime) {
-    perfStartTime = Date.now();
-    perfTimeEl.textContent = "0-50: GAZ !";
-  } else if (speedKmh >= 50 && isPerfTracking && perfStartTime) {
-    const time = ((Date.now() - perfStartTime) / 1000).toFixed(2);
-    perfTimeEl.textContent = `0-50: ${time}s !`;
-    speak(`Performance réalisée : ${time} secondes.`);
-    isPerfTracking = false;
-    setTimeout(() => perfHud.classList.add("hidden"), 10000);
-  }
-}
-
 // --- Action Registry (ESM) ---
 registerAction('triggerFallAlert', triggerFallAlert);
-registerAction('handleParkingMode', handleParkingMode);
-registerAction('handlePerfTracking', handlePerfTracking);

@@ -58,7 +58,10 @@ changes="$(g diff --name-only "$avant" "$apres")"
 if grep -qE '^(sovereign-core/(server/|db/|Dockerfile|package(-lock)?\.json|scripts/)|functions/api/)' <<<"$changes"; then
     log "⚠️  Le code de l'API a changé : à reconstruire à la main → cd $CORE_DIR && sudo docker compose -f docker-compose.vps.yml up -d --build"
 fi
-if grep -qE '^sovereign-core/(deploy/Caddyfile|docker-compose\.vps\.yml)$' <<<"$changes"; then
-    log "⚠️  Caddy ou Docker ont changé : à appliquer à la main → cd $CORE_DIR && sudo docker compose -f docker-compose.vps.yml up -d && sudo docker compose -f docker-compose.vps.yml up -d --force-recreate caddy"
+if grep -qx 'sovereign-core/deploy/Caddyfile' <<<"$changes"; then
+    log "⚠️  Le Caddyfile a changé : Caddy garde l'ancien → cd $CORE_DIR && sudo docker compose -f docker-compose.vps.yml up -d --force-recreate caddy"
+fi
+if grep -qx 'sovereign-core/docker-compose.vps.yml' <<<"$changes"; then
+    log "⚠️  Le fichier Docker Compose a changé : à appliquer à la main → cd $CORE_DIR && sudo docker compose -f docker-compose.vps.yml up -d"
 fi
 log "Terminé."
