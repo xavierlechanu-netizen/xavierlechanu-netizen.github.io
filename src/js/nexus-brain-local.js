@@ -15,6 +15,8 @@
 export const REPLY_LATER = "Je n'ai pas la réponse pour l'instant. Réessayez un peu plus tard.";
 export const REPLY_EMERGENCY = "Urgence détectée. Annulez l'alerte SOS si tout va bien. " +
   "En cas de blessure ou de danger, appelez le 112.";
+export const REPLY_DISTRESS = "De l'aide existe, tout de suite. Appelez le 3114, le numéro national de prévention du suicide : " +
+  "gratuit, 24 h/24 et 7 j/7, en France. En danger immédiat, appelez le 112.";
 
 /** Texte comparable : minuscules, sans accents, sans ponctuation (même règle que le serveur). */
 export function normalizeQuestion(text) {
@@ -30,6 +32,9 @@ export function normalizeQuestion(text) {
 // Mêmes règles que sovereign-core/server/nexus-brain.js (tests/nexus-brain.test.js compare les deux)
 // Seuls, ces appels à l'aide accompagnent souvent une simple panne (« en panne, aidez-moi »)
 const APPEL_A_L_AIDE = /\b(au secours|aidez moi|aide moi|a l'aide|sos|urgence|urgent)\b/;
+// Envie d'en finir : réponse à part avec le 3114 (vérifié sur 3114.fr le 16/12/2026), sans SMS automatique.
+// « je vais mourir » n'en fait pas partie : ce peut être un blessé, l'alerte SOS reste.
+const DETRESSE = /\b(je veux mourir|je (veux|vais) me (tuer|suicider)|envie (de mourir|de me tuer|de me suicider|d'en finir)|veux plus vivre|plus envie de vivre|suicid\w*)\b/;
 export const EMERGENCY_PATTERNS = [
   /\bje (suis|me suis) (tombe|tombee|blesse|blessee)\b/,
   /\b(chute|accident|accidente|accidentee|collision|percute|percutee|renverse|renversee)\b/,
@@ -43,7 +48,8 @@ export const EMERGENCY_PATTERNS = [
   // Ajout du 16/12/2026 : phrases passées à côté (« je me suis fait renverser », « mon ami ne respire plus »)
   /\b(fait|faite) (renverser|percuter|faucher)\b|\baccrochage\b|\bne (respire|respirent) plus\b/,
   /\bje suis (a|par) terre\b|\b(me|se) relever\b|\bcasse la (gueule|figure)\b|\bme suis (pris|prise) (une voiture|un camion|un mur|un poteau|un arbre)\b/,
-  /\bje (vais|veux) mourir\b|\bsuicid/,
+  /\bje vais mourir\b/,
+  DETRESSE,
 ];
 // « Tomber en panne » n'est pas une chute
 const TOMBE_EN_PANNE = /\btomb\w* en panne\b/g;
@@ -55,6 +61,14 @@ export function isEmergency(text) {
   if (hits.length === 0) return false;
   // Une panne et un simple appel à l'aide : pas une urgence. Un mot de blessure, de chute ou de secours en fait une.
   return !(/\bpanne\b/.test(t) && hits.every((re) => re === APPEL_A_L_AIDE));
+}
+
+/** Ce qu'on répond à une urgence : détresse seule → 3114 sans alerte ; blessure ou doute → SOS. */
+function emergencyReply(text) {
+  const t = normalizeQuestion(text);
+  if (!DETRESSE.test(t)) return { reply: REPLY_EMERGENCY, action: "SOS" };
+  const seule = EMERGENCY_PATTERNS.every((re) => re === DETRESSE || !re.test(t));
+  return seule ? { reply: REPLY_DISTRESS, action: "NONE" } : { reply: `${REPLY_EMERGENCY} ${REPLY_DISTRESS}`, action: "SOS" };
 }
 
 // Réponses de nexus-atlas-voice.js qui ne sont pas des commandes : on les affiche, rien à exécuter
@@ -112,7 +126,7 @@ export function createNexusBrainLocal({ localEngine, loadLegal, askServer, log =
       if (document) return { reply: REPLY_LATER, action: "NONE", source: "indisponible" };
 
       // 1. Urgence : jamais Mistral
-      if (isEmergency(text)) return { reply: REPLY_EMERGENCY, action: "SOS", source: "urgence" };
+      if (isEmergency(text)) return { ...emergencyReply(text), source: "urgence" };
 
       // 2. Commandes et réponses intégrées de Nexus Atlas
       if (localEngine && typeof localEngine.processQuery === "function") {

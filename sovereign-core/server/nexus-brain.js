@@ -24,6 +24,8 @@ const REPLY_LATER = "Je n'ai pas la réponse pour l'instant. Réessayez un peu p
 const REPLY_NIGHT = "Je ne suis pas disponible à cette heure (de 1 h à 5 h du matin), pour votre sécurité : reposez-vous. Réessayez ce matin.";
 const REPLY_EMERGENCY = "Urgence détectée. Annulez l'alerte SOS si tout va bien. " +
     "En cas de blessure ou de danger, appelez le 112.";
+const REPLY_DISTRESS = "De l'aide existe, tout de suite. Appelez le 3114, le numéro national de prévention du suicide : " +
+    "gratuit, 24 h/24 et 7 j/7, en France. En danger immédiat, appelez le 112.";
 const REPLY_LAW_UNKNOWN = "Je ne réponds aux questions de loi qu'avec les textes officiels (Légifrance), " +
     "et celle-ci n'est pas encore dans ma base. Consultez la rubrique « Code de la route » de l'appli " +
     "ou legifrance.gouv.fr.";
@@ -44,6 +46,9 @@ function normalizeQuestion(text) {
 // (src/js/nexus-brain-local.js) ; tests/nexus-brain.test.js vérifie que les deux listes sont identiques.
 // Seuls, ces appels à l'aide accompagnent souvent une simple panne (« en panne, aidez-moi »)
 const APPEL_A_L_AIDE = /\b(au secours|aidez moi|aide moi|a l'aide|sos|urgence|urgent)\b/;
+// Envie d'en finir : réponse à part avec le 3114 (vérifié sur 3114.fr le 16/12/2026), sans SMS automatique.
+// « je vais mourir » n'en fait pas partie : ce peut être un blessé, l'alerte SOS reste.
+const DETRESSE = /\b(je veux mourir|je (veux|vais) me (tuer|suicider)|envie (de mourir|de me tuer|de me suicider|d'en finir)|veux plus vivre|plus envie de vivre|suicid\w*)\b/;
 const EMERGENCY_PATTERNS = [
     /\bje (suis|me suis) (tombe|tombee|blesse|blessee)\b/,
     /\b(chute|accident|accidente|accidentee|collision|percute|percutee|renverse|renversee)\b/,
@@ -57,7 +62,8 @@ const EMERGENCY_PATTERNS = [
     // Ajout du 16/12/2026 : phrases passées à côté (« je me suis fait renverser », « mon ami ne respire plus »)
     /\b(fait|faite) (renverser|percuter|faucher)\b|\baccrochage\b|\bne (respire|respirent) plus\b/,
     /\bje suis (a|par) terre\b|\b(me|se) relever\b|\bcasse la (gueule|figure)\b|\bme suis (pris|prise) (une voiture|un camion|un mur|un poteau|un arbre)\b/,
-    /\bje (vais|veux) mourir\b|\bsuicid/,
+    /\bje vais mourir\b/,
+    DETRESSE,
 ];
 // « Tomber en panne » n'est pas une chute
 const TOMBE_EN_PANNE = /\btomb\w* en panne\b/g;
@@ -69,6 +75,14 @@ function isEmergency(text) {
     if (hits.length === 0) return false;
     // Une panne et un simple appel à l'aide : pas une urgence. Un mot de blessure, de chute ou de secours en fait une.
     return !(/\bpanne\b/.test(t) && hits.every((re) => re === APPEL_A_L_AIDE));
+}
+
+/** Ce qu'on répond à une urgence : détresse seule → 3114 sans alerte ; blessure ou doute → SOS. */
+function emergencyReply(text) {
+    const t = normalizeQuestion(text);
+    if (!DETRESSE.test(t)) return { reply: REPLY_EMERGENCY, action: "SOS" };
+    const seule = EMERGENCY_PATTERNS.every((re) => re === DETRESSE || !re.test(t));
+    return seule ? { reply: REPLY_DISTRESS, action: "NONE" } : { reply: `${REPLY_EMERGENCY} ${REPLY_DISTRESS}`, action: "SOS" };
 }
 
 // Loi : jamais Mistral (l'essai du 19/11/2026 : « autoroute pas recommandée » au lieu d'« interdite »)
@@ -244,7 +258,7 @@ function createNexusBrain({ store, llm, verifier = null, log = console, now = ()
         async ask({ question, driving = false }) {
             const text = String(question || "").slice(0, MAX_QUESTION);
             // 1. Urgence : toujours avant tout le reste, jamais Mistral, jamais gardée
-            if (isEmergency(text)) return { source: "urgence", reply: REPLY_EMERGENCY, action: "SOS" };
+            if (isEmergency(text)) return { source: "urgence", ...emergencyReply(text) };
 
             const norm = normalizeQuestion(text);
             if (!norm) return { source: "nexus", reply: "Je vous écoute. Posez-moi votre question.", action: "CHAT" };

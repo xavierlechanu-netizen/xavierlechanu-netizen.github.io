@@ -98,7 +98,7 @@ static ble_event_export_cb_t s_event_export_cb = NULL;
 static ble_ack_cb_t          s_ack_cb = NULL;
 
 /* ---- Valeurs des caractéristiques (mises à jour en temps réel) ---- */
-static uint16_t s_battery_mv = 3700;
+static uint16_t s_battery_mv = 0; /* inconnue */
 static uint8_t  s_tamper_state_val = 0;
 static uint32_t s_frame_count = 0;
 static uint32_t s_last_acked_seq = 0;

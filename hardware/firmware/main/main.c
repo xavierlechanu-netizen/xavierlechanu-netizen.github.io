@@ -215,7 +215,8 @@ static void telemetry_task(void *pvParameters)
         }
 
         /* Batterie qui faiblit : figer et signer tout de suite plutôt que tout perdre */
-        if (blackbox_event_pending() && read_battery_mv() < BATTERY_LOW_MV) {
+        const uint16_t mv = read_battery_mv(); /* 0 = inconnue */
+        if (blackbox_event_pending() && mv > 0 && mv < BATTERY_LOW_MV) {
             ESP_LOGW(TAG, "Batterie faible : accident en cours signé sans attendre la fin de la fenêtre.");
             blackbox_event_seal_now();
         }
@@ -315,9 +316,9 @@ static void telemetry_task(void *pvParameters)
 static uint16_t read_battery_mv(void)
 {
     /* À FAIRE avec le plan de l'usine (CONFIG_BB_PIN_VBAT_ADC) : lecture ADC réelle.
-     * En attendant, valeur nominale : la signature anticipée sur batterie faible ne
-     * se déclenche jamais, celle à +30 s et au redémarrage restent actives. */
-    return 3300;
+     * En attendant, 0 = « inconnue » (jamais une valeur inventée dans une preuve signée) :
+     * pas de signature anticipée, celle à +30 s et au redémarrage restent actives. */
+    return 0;
 }
 
 /* ============================================================================
