@@ -16,6 +16,7 @@ const {
 const { SovereignWormStorage } = require("../sovereign-core/server/storage-worm");
 const { createSovereignApp, SOVEREIGN_CSP } = require("../sovereign-core/server/index");
 const blackboxCore = require("../functions/api/blackbox-core");
+const { createPgStore } = require("../sovereign-core/server/store-pg");
 
 function invokeRequest(app, method, url, body = null, headers = {}) {
     return new Promise((resolve, reject) => {
@@ -96,6 +97,16 @@ describe("Architecture Souveraine Autonome (sovereign-core — Zéro Google / Z�
         }).toThrow("WORM_INTEGRITY_VIOLATION_DETECTED");
     });
 
+    // La veille GitHub n'appelle que cette route : « OK » avec une base en panne cacherait un SOS mort
+    test("Santé : 503 quand la base ne répond pas", async () => {
+        const store = createPgStore({ connectionString: "postgresql://u:p@127.0.0.1:1/x" });
+        const app = createSovereignApp({ store, wormDir: tmpWormDir });
+        const health = await invokeRequest(app, "GET", "/api/v1/health");
+        expect(health.status).toBe(503);
+        expect(health.body.status).toBe("ERROR");
+        await store.pool.end();
+    });
+
     test("3. Cycle complet Serveur Souverain : Register -> Login -> Upload Télémétrie ECDSA -> Purge RGPD", async () => {
         const app = createSovereignApp({ wormDir: tmpWormDir, legacyFrames: true });
 
@@ -110,7 +121,7 @@ describe("Architecture Souveraine Autonome (sovereign-core — Zéro Google / Z�
         const reg = await invokeRequest(app, "POST", "/api/v1/auth/register", {
             email: "pilote@mon50ccetmoi.com",
             username: "PiloteSouverain",
-            password: "SovereignPassword2026!"
+            password: "SovereignPassword2026!?"
         });
         expect(reg.status).toBe(201);
         expect(reg.body.token).toBeDefined();
@@ -118,7 +129,7 @@ describe("Architecture Souveraine Autonome (sovereign-core — Zéro Google / Z�
         // Connexion
         const login = await invokeRequest(app, "POST", "/api/v1/auth/login", {
             email: "pilote@mon50ccetmoi.com",
-            password: "SovereignPassword2026!"
+            password: "SovereignPassword2026!?"
         });
         expect(login.status).toBe(200);
         const jwt = login.body.token;
