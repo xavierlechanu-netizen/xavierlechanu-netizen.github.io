@@ -58,7 +58,7 @@ idf.py -p /dev/ttyUSB0 flash monitor
 
 - **Avant résinage** : Flasher le firmware, vérifier le fonctionnement, puis couler la résine PU.
 - **Après résinage** : Aucune mise à jour du firmware n’est possible pour l’instant : la mise à jour à distance (FOTA) n’est pas écrite.
-- **eFuse JTAG** : Brûler les eFuses de désactivation JTAG **après** validation du prototype.
+- **Boîtiers vendus** : compiler avec [sdkconfig.prod.defaults](sdkconfig.prod.defaults) (commande en tête du fichier). Le premier démarrage grave les eFuses, JTAG coupé compris : **irréversible**, à essayer d’abord sur un prototype sacrifiable.
 
 
 ## Accident figé et signé (comme l'enregistreur d'un avion)
