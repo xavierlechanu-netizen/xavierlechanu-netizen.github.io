@@ -1,6 +1,6 @@
-# Nomenclature (BOM) - Blackbox "mon50ccetmoi" Rev 2.0 (Homologation `EXP-BB50-2026-REV3`)
+# Nomenclature (BOM) - Blackbox "mon50ccetmoi" Rev 2.0
 
-Cette Bill of Materials (BOM) définit les composants certifiés nécessaires à la fabrication industrielle du circuit imprimé (**PCBA 4 couches, finition ENIG**) de la **Blackbox Rev 2.0**, conforme aux normes **ISO 7637-2** (transitoires électriques automobiles), **ISO 16750-3 / DO-160G** (tenue vibratoire 20G), **IP67/IP69K** et **ISO/IEC 27037** (intégrité forensique).
+Composants envisagés : la carte électronique reste à concevoir (voir le [cahier des charges v2.0](Cahier_des_Charges_Blackbox.md)).
 
 | N° | Réf. Schéma | Réf. Composant | Catégorie | Spécification Technique & Normative | Qté |
 | :---: | :---: | :--- | :--- | :--- | :---: |
