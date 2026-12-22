@@ -131,7 +131,7 @@ Le projet `mon50ccetmoi` vise le **Tier 3 (Repeatable)** : Politiques de sécuri
   - **GV.SC-01** : Programme C-SCRM établi : audit périodique des dépendances NPM (`npm audit`), vérification des fournisseurs hardware (Espressif, Quectel).
   - **GV.SC-04** : Fournisseurs critiques identifiés et priorisés : Firebase/GCP (infrastructure), Revolut (paiement), Espressif (ESP32), Quectel (GPS).
   - **GV.SC-07** : Les risques des fournisseurs sont suivis : disponibilité Firebase (SLA 99.95%), conformité Revolut PSD2, vulnérabilités ESP-IDF (CVE tracking).
-  - **GV.SC-09** : Pratiques de sécurité supply chain intégrées au cycle de vie : `package-lock.json` versionné, firmware signé avant déploiement OTA.
+  - **GV.SC-09** : Pratiques de sécurité supply chain intégrées au cycle de vie : `package-lock.json` versionné, firmware signé.
 
 ### ID — IDENTIFIER (Identify)
 *Les risques cyber actuels de l'organisation sont compris.*
@@ -159,15 +159,15 @@ Le projet `mon50ccetmoi` vise le **Tier 3 (Repeatable)** : Politiques de sécuri
   - **PR.AA-01** : Identités et credentials gérées exclusivement par Firebase Auth (Email/Password, Google Sign-In, FIDO2/WebAuthn). Aucun système d'auth maison.
   - **PR.AA-03** : Authentification multi-facteur : Firebase Auth + Passkeys FIDO2 (biométrie). Les challenges FIDO2 sont éphémères (`fido_challenges`, supprimés après vérification).
   - **PR.AA-05** : Contrôle d'accès basé sur `isOwner(userId)` / `isAdmin()` dans les Firestore Rules. Principe de moindre privilège : `allow write: if false` sur les collections protégées, écriture via Admin SDK uniquement.
-  - **PR.AA-06** : Accès physique au boîtier protégé par résine d'enrobage, tamper mesh, et zeroization des clés AES en cas d'intrusion détectée.
+  - **PR.AA-06** : Accès physique au boîtier protégé par résine d'enrobage, tamper mesh, et destruction de la clé de signature ECDSA en cas d'intrusion détectée.
 - **PR.AT — Sensibilisation et Formation** :
   - **PR.AT-01** : `NEXUS_ATLAS_CONTEXT.md` et `AGENTS.md` servent de guide de sécurité pour tout intervenant (humain ou IA).
   - **PR.AT-02** : Les règles ASVS, CSF, CIS, et OWASP Top 10 constituent la formation spécialisée automatisée de l'agent IA.
 - **PR.DS — Sécurité des Données** :
-  - **PR.DS-01** : Données au repos chiffrées : AES-256-CBC (boîtier, clé unique par device via NVS), Firebase Server-Side Encryption (cloud), IV aléatoire par opération.
+  - **PR.DS-01** : Données au repos chiffrées : AES-256-GCM (boîtier, clé unique par device via NVS), Firebase Server-Side Encryption (cloud), IV aléatoire par opération.
   - **PR.DS-02** : Données en transit protégées : TLS 1.2+ (Firebase Hosting → navigateur), BLE Secure Connections LE (boîtier → smartphone).
   - **PR.DS-10** : Données en utilisation protégées : les données de santé (rythme cardiaque, biométrie) restent en 100% local (Edge Computing), jamais téléversées sur les serveurs.
-  - **PR.DS-11** : Backups : exports Firestore quotidiens vers Cloud Storage, firmware ESP32 avec partition OTA de fallback.
+  - **PR.DS-11** : Backups : exports Firestore quotidiens vers Cloud Storage.
 - **PR.PS — Sécurité de la Plateforme** :
   - **PR.PS-01** : Configuration management : `firebase.json` (headers sécurité), `firestore.rules` (contrôle d'accès), `package-lock.json` (dépendances verrouillées).
   - **PR.PS-02** : Logiciels maintenus : Node.js 22 pour Cloud Functions, ESP-IDF/Arduino Core à jour, `npm audit` périodique.
@@ -176,7 +176,7 @@ Le projet `mon50ccetmoi` vise le **Tier 3 (Repeatable)** : Politiques de sécuri
   - **PR.PS-06** : Développement sécurisé : revue de code via Nexus Atlas (ce fichier), validation OWASP ASVS 5.0.0, tests de sécurité avant déploiement.
 - **PR.IR — Résilience de l'Infrastructure Technologique** :
   - **PR.IR-01** : Réseaux protégés : Firebase Hosting avec HSTS, CORS fixe (`https://mon50ccetmoi.com`), CSP headers. BLE avec Secure Connections Pairing.
-  - **PR.IR-02** : Protection environnementale du boîtier : boîtier IP54 minimum, TVS SMAJ18A (surtension), régulateur buck LMR16006 (12V→3.3V), protection thermique.
+  - **PR.IR-02** : Protection environnementale du boîtier : IP69 et IP67, alimentation protégée contre l'inversion de polarité, les surtensions et les courts-circuits (exigences du cahier des charges v2.0, carte à concevoir).
   - **PR.IR-03** : Mécanismes de résilience : Watchdog Timer hardware (ESP32), Deep Sleep en cas d'inactivité, buffer LittleFS pour survie en déconnexion BLE.
   - **PR.IR-04** : Capacité de ressources : `limit()` obligatoire sur toutes les requêtes Firestore (prévention DoS), batching des trames télémétrie (50 max), rate limiting serveur sur les endpoints sensibles.
 
@@ -200,7 +200,7 @@ Le projet `mon50ccetmoi` vise le **Tier 3 (Repeatable)** : Politiques de sécuri
 *Des actions sont prises en réponse à un incident de cybersécurité détecté.*
 
 - **RS.MA — Gestion des Incidents** :
-  - **RS.MA-01** : Plan de réponse : compromission AES → zeroization + rotation de clé + notification utilisateurs. Fuite de données → notification RGPD 72h + purge. DDoS Firestore → activation rate limiters + blocage IP.
+  - **RS.MA-01** : Plan de réponse : ouverture du boîtier → clé de signature ECDSA détruite et jamais refaite, accidents signés conservés. Fuite de données → notification RGPD 72h + purge. DDoS Firestore → activation rate limiters + blocage IP.
   - **RS.MA-03** : Incidents catégorisés par sévérité : CRITIQUE (compromission crypto, fuite PII), ÉLEVÉ (fraude paiement, usurpation), MOYEN (spam, abus IA), FAIBLE (bugs UX).
 - **RS.AN — Analyse d'Incident** :
   - **RS.AN-03** : Analyse de cause racine : les collections `crash_reports`, `admin_alerts`, `mod_logs` et les logs Cloud Functions (Google Cloud Logging, rétention 90 jours min) servent de journaux d'investigation.
@@ -211,7 +211,7 @@ Le projet `mon50ccetmoi` vise le **Tier 3 (Repeatable)** : Politiques de sécuri
   - **RS.CO-03** : La page `banned.html` sert de point de communication pour les comptes compromis. Le système email (`sendWelcomeEmail` pattern) permet la notification de masse.
 - **RS.MI — Atténuation** :
   - **RS.MI-01** : Confinement : le Protocole 0 (`deleteUserAccount`) permet l'effacement total d'urgence. Révocation de tokens FIDO2 via suppression dans `fido_credentials`.
-  - **RS.MI-02** : Éradication : kill-switch hardware (zeroization des clés AES en cas de compromission physique). Rotation de secrets via Firebase Secret Manager.
+  - **RS.MI-02** : Éradication : destruction de la clé de signature ECDSA du boîtier à son ouverture. Rotation de secrets via Firebase Secret Manager.
 
 ### RC — RÉCUPÉRER (Recover)
 *Les actifs et opérations affectés par un incident sont restaurés.*
@@ -220,7 +220,6 @@ Le projet `mon50ccetmoi` vise le **Tier 3 (Repeatable)** : Politiques de sécuri
   - **RC.RP-01** : Plan de récupération exécuté : restauration Firestore depuis le backup Cloud Storage quotidien.
   - **RC.RP-02** : Actions de récupération priorisées : (1) restaurer l'authentification, (2) restaurer le paiement, (3) restaurer la télémétrie, (4) restaurer les fonctionnalités communautaires.
   - **RC.RP-03** : Intégrité des backups vérifiée avant restauration (checksum des exports Firestore).
-  - **RC.RP-05** : Le firmware ESP32 supporte la mise à jour FOTA (Over-The-Air) pour déployer des correctifs de sécurité sans retour physique au fabricant. Partition OTA de fallback en cas d'échec.
   - **RC.RP-06** : Les données immutables (`blackbox_reports`, `blackbox_telemetry`) ne sont jamais purgées — elles constituent des preuves légales.
 - **RC.CO — Communication de Récupération** :
   - **RC.CO-03** : Progrès de récupération communiqués aux parties prenantes internes et externes via le système email et les `admin_alerts`.

@@ -2,11 +2,11 @@
  * ============================================================================
  * main.c — Point d'entrée du Firmware "Boîte Noire" REV3
  * ============================================================================
- * Cible : ESP32-C3-MINI-1 (ESP-IDF v5.x — Homologation EXP-BB50-2026-REV3)
+ * Cible : ESP32-C3-MINI-1 (ESP-IDF v5.x)
  *
  * Boucle principale :
- *   1. Vérification eFuse (boîtier brické ?)
- *   2. Initialisation Anti-Tamper (ISR sur GPIO 2 & 3)
+ *   1. Vérification eFuse (boîtier déjà ouvert ?)
+ *   2. Initialisation Anti-Tamper (broches : Kconfig.projbuild)
  *   3. Initialisation stockage chiffré (AES-256-GCM + Merkle SHA-256 + ECDSA P-256)
  *   4. Initialisation GNSS Quectel LC76G (AB) (UART1 @ 115200 bps / 10 Hz)
  *   5. Initialisation BLE Dual-Mode (GATT Server Notify + Indicate + ACK_SEQ_ID)

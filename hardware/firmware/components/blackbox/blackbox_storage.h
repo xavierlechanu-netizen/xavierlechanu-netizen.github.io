@@ -158,7 +158,7 @@ esp_err_t blackbox_storage_get_pubkey(uint8_t pubkey_out[65]);
 
 /**
  * @brief Force la synchronisation immédiate de l'en-tête de partition en Flash.
- *        Appelé lors d'un impact (>3.0G) ou par l'ISR "Last-Gasp Write" (coupure 12V).
+ *        Appelé à la coupure du 12 V (telemetry_task, main.c).
  * @return ESP_OK ou code d'erreur esp_err_t.
  */
 esp_err_t blackbox_storage_flush(void);

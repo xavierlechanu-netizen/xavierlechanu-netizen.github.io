@@ -47,7 +47,7 @@
 
 /* Un firmware de PRODUCTION (démarrage sécurisé) ne peut pas sortir sans le câblage
  * essentiel : sans accéléromètre aucun choc n'est détecté, sans maillage l'ouverture
- * passe inaperçue, sans 12 V pas de signature d'urgence à la coupure. */
+ * passe inaperçue, sans détection du 12 V le boîtier ne s'endort jamais. */
 #if defined(CONFIG_SECURE_BOOT) && (PIN_IMU_SDA < 0 || PIN_IMU_SCL < 0 || PIN_GPS_RX < 0 || \
                                     PIN_GPS_TX < 0 || PIN_TAMPER_MESH < 0 || PIN_VEXT_SENSE < 0)
 #error "Firmware de production : renseigner le plan des broches de l'usine (menuconfig → Boîte noire — câblage)."
