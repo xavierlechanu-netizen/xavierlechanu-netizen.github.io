@@ -27,12 +27,12 @@ menu "Boîte noire — câblage (plan des broches de l'usine)"
         range -1 21
         default -1
     config BB_PIN_TAMPER_LIGHT
-        int "Capteur de lumière anti-ouverture"
-        range -1 21
+        int "Capteur de lumière anti-ouverture (GPIO 0 à 5 : réveil de la veille)"
+        range -1 5
         default -1
     config BB_PIN_VEXT_SENSE
-        int "Détection du 12 V véhicule"
-        range -1 21
+        int "12 V après contact (GPIO 0 à 5 : réveil de la veille)"
+        range -1 5
         default -1
     config BB_PIN_VBAT_ADC
         int "Mesure de la batterie (ADC)"

@@ -54,3 +54,23 @@ try {
 (sortie === null ? test.skip : test)("registres LSM6DSOX → forces G et degrés par seconde", () => {
     expect(sortie).toBe("700 -700 0 0 0 999 1.00 0.0");
 });
+
+/* Broche non configurée en entrée = toujours lue 0 ; seules GPIO0 à GPIO5 réveillent l'ESP32-C3
+ * de la veille profonde (doc ESP-IDF v5.3, pages « GPIO » et « Sleep Modes »). */
+test("contact mis : le boîtier endormi se réveille et sait que le contact est mis", () => {
+    const src = fs.readFileSync(path.join(FW, "main", "main.c"), "utf8");
+    expect(src).toMatch(/gpio_set_direction\(PIN_VEXT_SENSE, GPIO_MODE_INPUT\)/);
+    const veille = src.match(/static void enter_deep_sleep\(void\)\s*\{[\s\S]*?\n\}/)[0];
+    expect(veille).toMatch(/1ULL << PIN_VEXT_SENSE/);
+    expect(veille).toMatch(/1ULL << PIN_TAMPER_LIGHT/);
+
+    const kconfig = fs.readFileSync(path.join(FW, "main", "Kconfig.projbuild"), "utf8");
+    for (const broche of ["VEXT_SENSE", "TAMPER_LIGHT"]) {
+        expect(kconfig).toMatch(new RegExp(`config BB_PIN_${broche}\\r?\\n.*\\r?\\n\\s+range -1 5\\r?\\n`));
+    }
+});
+
+test("réveil de la minuterie contact coupé : le boîtier se rendort sans attendre 5 minutes", () => {
+    const src = fs.readFileSync(path.join(FW, "main", "main.c"), "utf8");
+    expect(src).toMatch(/esp_sleep_get_wakeup_cause\(\) == ESP_SLEEP_WAKEUP_TIMER\)\s*\{?\s*last_ext_power_time -= \(int64_t\)DEEP_SLEEP_TIMEOUT;/);
+});
