@@ -12,9 +12,10 @@ import { checkZfeEntry } from './zfe-zones.js';
 import { checkAccidentZone } from './accident-zones.js';
 import { onGpsFix } from './route-guidance.js';
 import { followsPilot } from './map-follow.js';
+import { requestWakeLock } from './wake-lock.js';
 
 // Positions GPS → updatePosition ; démarrage du GPS → écran maintenu allumé
-// (fonctions déclarées plus bas, disponibles dès maintenant)
+// (updatePosition est déclarée plus bas, disponible dès maintenant)
 configureGps({ onPosition: updatePosition, onWakeLock: requestWakeLock });
 
 // Synchronous session hydration to prevent guest locks for admins/logged-in riders
@@ -265,29 +266,9 @@ window.startApp = function () {
 
 // Fonctions de menu déplacées au début pour sécurité
 
-// ─── Wake Lock résilient (se réactive automatiquement en cas de perte) ────────
-let wakeLockRef = null;
-async function requestWakeLock() {
-  if (!("wakeLock" in navigator)) return;
-  try {
-    wakeLockRef = await navigator.wakeLock.request("screen");
-
-    // Réacquérir automatiquement quand l'onglet redevient visible
-    wakeLockRef.addEventListener("release", () => {
-      console.warn(
-        "mon50cc GPS : Wake Lock perdu, réacquisition programmée.",
-      );
-      wakeLockRef = null;
-    });
-  } catch (err) {
-    console.warn("mon50cc GPS : Wake Lock refusé :", err.message);
-  }
-}
-
-// Réacquérir le Wake Lock quand l'app revient au premier plan
+// Retour dans l'appli : retryGps() relance le GPS et redemande l'écran allumé (wake-lock.js)
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
-    if (!wakeLockRef) requestWakeLock();
     // Relancer le GPS de force car iOS/Android tuent souvent le watcher en arrière-plan
     if (hasLocationConsent()) {
       console.log("mon50cc GPS : App resume, relance du GPS pour forcer le fix.");
