@@ -13,8 +13,10 @@ Un petit boîtier monté sur un 50 cm³ ou une voiture sans permis. Il enregistr
 - Module ESP32-C3-MINI-1 (Bluetooth).
 - GPS à 10 mesures par seconde avec son antenne. Le logiciel visait le Quectel L76-LB, annoncé arrêté par un distributeur en 2022. Remplaçant envisagé : Quectel LC76G, version (AB) seulement.
 - Capteur de mouvement 6 axes, obligatoire : accéléromètre 3 axes (forces G, jusqu'à ±16 g) et gyroscope 3 axes. Le logiciel visait le MPU6050, qui n'est plus fabriqué. Remplaçant envisagé : ST LSM6DSOX, relié en I²C (gyroscope jusqu'à ±2000 °/s).
-- Alimentation par le 12 V du véhicule, protégée contre l'inversion de polarité, les surtensions et les courts-circuits.
-- Batterie de secours, et détection immédiate de la coupure du 12 V.
+- Alimentation branchée sur la batterie 12 V du véhicule, protégée contre l'inversion de polarité, les surtensions et les courts-circuits.
+- Batterie de secours LiFePO4 (choix du 22/12/2026), et détection immédiate de la coupure du 12 V.
+- Un fil de plus, « 12 V après contact », séparé de l'alimentation (choix du 22/12/2026) : le boîtier se met en veille contact coupé et se réveille quand on met le contact.
+- Ce fil et le capteur de lumière vont sur des broches GPIO0 à GPIO5 de l'ESP32-C3 : les autres ne le réveillent pas de la veille profonde. Contact mis, la broche doit être au niveau haut garanti, tirage interne de la puce compris.
 - Détection d'ouverture : boucle de cuivre et capteur de lumière.
 - **Prévenir avant tout changement de composant** : le logiciel devra être adapté.
 
@@ -36,7 +38,7 @@ Un petit boîtier monté sur un 50 cm³ ou une voiture sans permis. Il enregistr
 1. Conception de la carte, fabrication, assemblage et boîtier : lesquels sont assurés ?
 2. Prix de la conception, prix par pièce (port et taxes compris) et délai.
 3. Les plans (schéma, carte, Gerber, liste des composants) seront-ils la propriété de mon50ccetmoi ?
-4. Batterie : une LiPo plate est envisagée. Est-elle sûre ici, ou une LiFePO4 plate est-elle conseillée ?
+4. Batterie : la demande envisageait une LiPo plate ; le choix du 22/12/2026 est LiFePO4. Quelle cellule plate est proposée ?
 5. Le logement respecte-t-il la règle européenne sur les batteries amovibles (règlement 2023/1542, article 11) ?
 6. La procédure de remplacement de la batterie pour les garages sera-t-elle fournie (joints neufs, serrage des vis, contrôle d'étanchéité) ?
 7. Marquage CE (radio) : que prend le fabricant en charge, à quel prix ?

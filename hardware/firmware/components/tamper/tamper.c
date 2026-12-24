@@ -173,7 +173,7 @@ esp_err_t tamper_init(void)
         #endif
     }
 
-    /* Le réveil est réglé dans main.c (enter_deep_sleep) : lumière et minuterie, pas le maillage */
+    /* Le réveil est réglé dans main.c (enter_deep_sleep) : contact, lumière et minuterie, pas le maillage */
     ESP_LOGI(TAG, "Wake-up Deep Sleep configuré sur GPIO %d et GPIO %d",
              PIN_TAMPER_LIGHT, PIN_TAMPER_MESH);
 

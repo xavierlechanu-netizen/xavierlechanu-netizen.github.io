@@ -163,6 +163,10 @@ void app_main(void)
      * ================================================================ */
     ESP_LOGI(TAG, "[6/6] Initialisation Centrale Inertielle LSM6DSOX...");
     imu_init();
+    if (PIN_VEXT_SENSE >= 0) {
+        /* Sans cela la broche se lit toujours 0 : contact cru coupé, veille en roulant */
+        gpio_set_direction(PIN_VEXT_SENSE, GPIO_MODE_INPUT);
+    }
     ESP_LOGI(TAG, "  ✓ Boîte Noire opérationnelle. Acquisition 10 Hz.");
     ESP_LOGI(TAG, "═══════════════════════════════════════════════");
 
@@ -185,6 +189,8 @@ static void telemetry_task(void *pvParameters)
     (void)pvParameters;
     uint8_t gps_buf[GPS_BUF_SIZE];
     int64_t last_ext_power_time = esp_timer_get_time();
+    /* Réveil de la minuterie (contrôle anti-ouverture) : contact coupé, se rendormir aussitôt */
+    if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER) last_ext_power_time -= (int64_t)DEEP_SLEEP_TIMEOUT;
     bool was_ext_powered = true;
     int64_t last_gps_data_time = 0;
 
@@ -408,21 +414,28 @@ static bool is_external_power_present(void)
 }
 
 /* ============================================================================
- * Deep Sleep — Réveil par capteur Anti-Tamper ou timer
+ * Deep Sleep — Réveil par le contact, la lumière ou la minuterie
  * ============================================================================
  */
 static void enter_deep_sleep(void)
 {
     ESP_LOGI(TAG, "Entrée en Deep Sleep...");
 
-    /* Réveil par la lumière seulement : le maillage intact est au niveau haut, le mettre ici
+    /* Réveil par la lumière et par le contact, pas par le maillage : intact, il est au niveau haut et
      * réveillait le boîtier aussitôt endormi. Un maillage coupé pendant le sommeil est vu au
      * réveil (tamper_init), au plus tard 30 min après. */
+    uint64_t wake_pins = 0;
     #if (PIN_TAMPER_LIGHT >= 0)
-    esp_deep_sleep_enable_gpio_wakeup(1ULL << PIN_TAMPER_LIGHT, ESP_GPIO_WAKEUP_GPIO_HIGH);
+    wake_pins |= 1ULL << PIN_TAMPER_LIGHT;
     #endif
+    #if (PIN_VEXT_SENSE >= 0)
+    wake_pins |= 1ULL << PIN_VEXT_SENSE;
+    #endif
+    if (wake_pins != 0) {
+        esp_deep_sleep_enable_gpio_wakeup(wake_pins, ESP_GPIO_WAKEUP_GPIO_HIGH);
+    }
 
-    /* Réveil périodique toutes les 30 minutes pour envoyer un "heartbeat" */
+    /* Réveil périodique toutes les 30 minutes : contrôle anti-ouverture (tamper_init) */
     esp_sleep_enable_timer_wakeup(30 * 60 * 1000000ULL);
     esp_deep_sleep_start();
 }
