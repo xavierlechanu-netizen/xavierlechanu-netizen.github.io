@@ -36,6 +36,8 @@ const PILOTES = [
   { uid: "00000000-0000-4000-8000-0000000000a2", email: "bruno@mon50cc.internal", username: "Bruno", createdAt: INSTALLE },
   { uid: "00000000-0000-4000-8000-0000000000a3", email: "chloe@mon50cc.internal", username: "Chloe", createdAt: INSTALLE },
 ];
+// Compte créé aujourd'hui
+const DENIS = { uid: "00000000-0000-4000-8000-0000000000a4", email: "denis@mon50cc.internal", username: "Denis", createdAt: new Date().toISOString() };
 
 function memoryStorage() {
   const m = new Map();
@@ -47,7 +49,7 @@ let baseUrl;
 let store;
 
 beforeAll(async () => {
-  store = createMemoryStore({ users: PILOTES.map((p) => ({ ...p, passwordHash: hashPassword(MDP) })) });
+  store = createMemoryStore({ users: [...PILOTES, DENIS].map((p) => ({ ...p, passwordHash: hashPassword(MDP) })) });
   app = createSovereignApp({ store, smsClient: null, authMaxAttempts: 1000 });
   await new Promise((resolve) => app.server.listen(0, "127.0.0.1", resolve));
   baseUrl = `http://127.0.0.1:${app.server.address().port}/api/v1`;
@@ -147,8 +149,9 @@ describe("Points par le serveur du VPS", () => {
     expect(await chloe.voterDanger(hazardId, "resolve")).toEqual({ votes: -1, active: true });
     expect(await alice.voterDanger(hazardId, "resolve")).toEqual({ votes: -3, active: false }); // change d'avis
     expect((await bruno.dangersAutour({ lat: 44.2, lng: 4.1, radiusKm: 1 })).map((h) => h.id)).not.toContain(hazardId);
-    // Une confirmation le fait revenir
-    expect(await bruno.voterDanger(hazardId, "confirm")).toEqual({ votes: -1, active: true });
+    // Retiré aussi par son auteur : il revient quand les confirmations l'emportent
+    expect(await bruno.voterDanger(hazardId, "confirm")).toEqual({ votes: -1, active: false });
+    expect(await chloe.voterDanger(hazardId, "confirm")).toEqual({ votes: 1, active: true });
     expect(await bruno.voterDanger(hazardId, "peut-être").catch((e) => e.status)).toBe(400);
   });
 
@@ -162,6 +165,29 @@ describe("Points par le serveur du VPS", () => {
     const gardes = (await store.findHazardsNear({ lat: 43.1, lng: 5.9, radiusM: 500, sinceMs: Date.now() + 1000, potholeSinceMs: 0 })).map((h) => h.hazardId);
     expect(gardes).toContain(vieux.hazardId);
     expect(gardes).not.toContain(obstacle.hazardId);
+  });
+
+  test("l'auteur retire son signalement tout de suite, même avec un compte neuf ; un autre pilote peut le faire revenir", async () => {
+    const [alice, denis] = await Promise.all([PILOTES[0], DENIS].map((p) => telephone(p.email)));
+    const sien = await denis.signalerDanger({ type: "POTHOLE", lat: 41.1, lng: 2.9 });
+    const autre = await alice.signalerDanger({ type: "POTHOLE", lat: 41.1, lng: 2.9 });
+    expect((await denis.voterDanger(autre.hazardId, "resolve").catch((e) => e)).status).toBe(403);
+    expect(await denis.voterDanger(sien.hazardId, "resolve")).toEqual({ votes: -1, active: false });
+    expect((await alice.dangersAutour({ lat: 41.1, lng: 2.9, radiusKm: 1 })).map((h) => h.id)).toEqual([autre.hazardId]);
+    expect(await alice.voterDanger(sien.hazardId, "confirm")).toEqual({ votes: 0, active: true });
+  });
+
+  test("nid-de-poule gardé longtemps : compte de plus de 7 jours, ou confirmé par un autre pilote", async () => {
+    const [alice, denis] = await Promise.all([PILOTES[0], DENIS].map((p) => telephone(p.email)));
+    const gardes = async () => (await store.findHazardsNear({ lat: 40.5, lng: 2.9, radiusM: 500, sinceMs: Date.now() + 1000,
+      potholeSinceMs: 0, trustedAgeMs: 7 * 24 * 3600 * 1000 })).map((h) => h.hazardId);
+    const neuf = await denis.signalerDanger({ type: "POTHOLE", lat: 40.5, lng: 2.9 });
+    await denis.voterDanger(neuf.hazardId, "confirm"); // se confirmer soi-même ne compte pas
+    expect(await gardes()).toEqual([]);
+    await alice.voterDanger(neuf.hazardId, "confirm");
+    expect(await gardes()).toEqual([neuf.hazardId]);
+    const ancien = await alice.signalerDanger({ type: "POTHOLE", lat: 40.5, lng: 2.9 });
+    expect((await gardes()).sort()).toEqual([neuf.hazardId, ancien.hazardId].sort());
   });
 
   test("nids-de-poule à contourner : tous les noms de l'appli, rien d'autre qu'un trou", async () => {

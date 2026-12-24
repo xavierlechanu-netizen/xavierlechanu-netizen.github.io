@@ -181,6 +181,18 @@ describe("SDK client : l'alerte SOS part avec le jeton SOS", () => {
     expect(calls[1].init.headers.Authorization).toBe("Bearer SESSION");
   });
 
+  test("réseau muet : l'appel s'arrête avec un message clair, même coupé au milieu de la réponse", async () => {
+    const trop = new DOMException("délai", "TimeoutError");
+    const delai = jest.spyOn(AbortSignal, "timeout").mockImplementation(() => AbortSignal.abort(trop));
+    const c = new SovereignClient({ apiBaseUrl: "https://api.test/api/v1" });
+    global.fetch = jest.fn(async (_url, init) => { throw init.signal.reason; });
+    await expect(c.request("/hazards")).rejects.toThrow("Le serveur ne répond pas.");
+    expect(delai).toHaveBeenCalledWith(20000);
+    global.fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => { throw trop; } }));
+    await expect(c.request("/points")).rejects.toThrow("Le serveur ne répond pas.");
+    delai.mockRestore();
+  });
+
   test("une erreur du serveur garde son code HTTP", async () => {
     const c = new SovereignClient({ apiBaseUrl: "https://api.test/api/v1" });
     await expect(c.uploadBlackboxTelemetry({})).rejects.toMatchObject({ status: 401, message: "Reconnectez-vous" });

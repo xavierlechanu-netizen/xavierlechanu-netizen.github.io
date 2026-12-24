@@ -516,13 +516,17 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
             hazards.push(h);
             return { hazardId: h.hazardId, type, appType, lat, lng, description, createdAt: h.createdAt };
         },
+        async isHazardAuthor(hazardId, uid) {
+            return hazards.some((h) => h.hazardId === hazardId && h.uid === uid);
+        },
         async voteHazard({ hazardId, uid, vote }) {
             // Danger masqué compris : une confirmation doit pouvoir le faire revenir
             const h = hazards.find((x) => x.hazardId === hazardId);
             if (!h) return null;
             hazardVotes.set(`${hazardId}|${uid}`, vote);
             h.votes = [...hazardVotes].filter(([k]) => k.startsWith(`${hazardId}|`)).reduce((n, [, v]) => n + v, 0);
-            h.active = h.votes > HAZARD_HIDE_AT;
+            // Retiré par son auteur : masqué, sauf si les confirmations des autres compensent son vote
+            h.active = h.votes > (hazardVotes.get(`${hazardId}|${h.uid}`) === -1 ? -1 : HAZARD_HIDE_AT);
             return { votes: h.votes, active: h.active };
         },
         /** Liste d'attente de la Boîte Noire : vrai si l'adresse est nouvelle. */
@@ -534,15 +538,20 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
         async countHazardsSince(uid, sinceMs) {
             return hazards.filter((h) => h.uid === uid && Date.parse(h.createdAt) > sinceMs).length;
         },
-        async findHazardsNear({ lat, lng, radiusM, limit = 200, sinceMs = 0, confirmedSinceMs = sinceMs, potholeSinceMs = sinceMs }) {
+        async findHazardsNear({ lat, lng, radiusM, limit = 200, sinceMs = 0, confirmedSinceMs = sinceMs, potholeSinceMs = sinceMs,
+            trustedAgeMs = 0 }) {
             // Défaut de la route signalé au même endroit (~50 m) par un autre pilote : gardé plus longtemps
             const confirmed = (h) => ["pothole", "roadwork", "obstacle"].includes(h.type) && Date.parse(h.createdAt) > confirmedSinceMs &&
                 hazards.some((o) => o.active && o.type === h.type && o.uid !== h.uid && Date.parse(o.createdAt) > confirmedSinceMs &&
                     Math.abs(o.lat - h.lat) < 0.00045 && Math.abs(o.lng - h.lng) < 0.00065);
+            // Nid-de-poule : gardé si le compte de son auteur était assez ancien, ou si un autre pilote le confirme
+            const trouGarde = (h) => h.type === "pothole" && Date.parse(h.createdAt) > potholeSinceMs &&
+                (Date.parse(usersById.get(h.uid)?.createdAt) <= Date.parse(h.createdAt) - trustedAgeMs ||
+                    [...hazardVotes].some(([k, v]) => v === 1 && k.startsWith(`${h.hazardId}|`) && !k.endsWith(`|${h.uid}`)));
             const R = 6371000;
             const rad = (d) => (d * Math.PI) / 180;
             return hazards
-                .filter((h) => h.active && !usersById.get(h.uid)?.isBanned && (Date.parse(h.createdAt) > (h.type === "pothole" ? Math.min(sinceMs, potholeSinceMs) : sinceMs) || confirmed(h)))
+                .filter((h) => h.active && !usersById.get(h.uid)?.isBanned && (Date.parse(h.createdAt) > sinceMs || trouGarde(h) || confirmed(h)))
                 .map((h) => {
                     const a = Math.sin(rad(h.lat - lat) / 2) ** 2 +
                         Math.cos(rad(lat)) * Math.cos(rad(h.lat)) * Math.sin(rad(h.lng - lng) / 2) ** 2;
