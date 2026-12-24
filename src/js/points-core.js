@@ -143,7 +143,7 @@ export function createPointsSouverains({ sovereign }) {
       return { hazardId: res.hazardId };
     },
 
-    /** Dangers des dernières 24 h autour d'un point, au format de l'appli. */
+    /** Dangers encore montrés par le serveur autour d'un point (24 h, plus pour un défaut de la route), au format de l'appli. */
     async dangersAutour({ lat, lng, radiusKm = 25 }) {
       const q = `lat=${Number(lat)}&lng=${Number(lng)}&radiusKm=${Number(radiusKm)}`;
       const res = await appel(`/hazards?${q}`, { method: "GET" });

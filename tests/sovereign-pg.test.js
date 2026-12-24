@@ -442,6 +442,16 @@ describe("Serveur souverain sur PostgreSQL", () => {
     expect(await pg.findHazardsNear(old)).toEqual([]);
     await call(app, "POST", "/api/v1/hazards", { type: "pothole", lat: 44.1002, lng: 1.1 }, authB);
     expect((await pg.findHazardsNear(old)).map((h) => h.type)).toEqual(["pothole", "pothole"]);
+    // Un nid-de-poule ne se rebouche pas en un jour : montré 30 jours, même signalé par un seul pilote
+    await post({ type: "pothole", lat: 44.3, lng: 1.3 });
+    await post({ type: "obstacle", lat: 44.3, lng: 1.3 });
+    const seenAfter = async (days) => {
+      await pool.query("UPDATE hazards SET created_at = NOW() - $1 * INTERVAL '1 day' WHERE lat = 44.3", [days]);
+      return (await call(app, "GET", "/api/v1/hazards?lat=44.3&lng=1.3&radiusKm=1", null, auth)).body.hazards.map((h) => h.type);
+    };
+    expect((await seenAfter(0)).sort()).toEqual(["obstacle", "pothole"]);
+    expect(await seenAfter(29)).toEqual(["pothole"]);
+    expect(await seenAfter(31)).toEqual([]);
     await pg.anonymizeUser(b.uid);
     expect((await pool.query("SELECT count(*)::int AS n FROM hazard_votes WHERE user_uid = $1", [b.uid])).rows[0].n).toBe(0);
   });

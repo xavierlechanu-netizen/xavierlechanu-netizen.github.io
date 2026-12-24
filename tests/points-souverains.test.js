@@ -152,11 +152,16 @@ describe("Points par le serveur du VPS", () => {
     expect(await bruno.voterDanger(hazardId, "peut-être").catch((e) => e.status)).toBe(400);
   });
 
-  test("un danger de plus de 24 h n'est plus montré", async () => {
+  test("un danger trop ancien n'est plus montré, un nid-de-poule a sa propre durée", async () => {
     const vieux = await store.createHazard({ uid: PILOTES[0].uid, type: "pothole", lat: 43.1, lng: 5.9 });
     const proches = (sinceMs) => store.findHazardsNear({ lat: 43.1, lng: 5.9, radiusM: 500, sinceMs });
     expect((await proches(Date.now() - 24 * 3600 * 1000)).map((h) => h.hazardId)).toContain(vieux.hazardId);
     expect(await proches(Date.now() + 1000)).toEqual([]);
+    // Nid-de-poule : sa propre durée, plus longue, même signalé par un seul pilote
+    const obstacle = await store.createHazard({ uid: PILOTES[0].uid, type: "obstacle", lat: 43.1, lng: 5.9 });
+    const gardes = (await store.findHazardsNear({ lat: 43.1, lng: 5.9, radiusM: 500, sinceMs: Date.now() + 1000, potholeSinceMs: 0 })).map((h) => h.hazardId);
+    expect(gardes).toContain(vieux.hazardId);
+    expect(gardes).not.toContain(obstacle.hazardId);
   });
 
   test("format de l'appli", () => {
