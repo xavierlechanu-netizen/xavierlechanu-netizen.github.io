@@ -164,6 +164,17 @@ describe("Points par le serveur du VPS", () => {
     expect(gardes).not.toContain(obstacle.hazardId);
   });
 
+  test("nids-de-poule à contourner : tous les noms de l'appli, rien d'autre qu'un trou", async () => {
+    const [alice, bruno] = await Promise.all(PILOTES.slice(0, 2).map((p) => telephone(p.email)));
+    await alice.signalerDanger({ type: "Route Dégradée", lat: 42.5, lng: 3.0 });
+    await alice.signalerDanger({ type: "POTHOLE", lat: 42.9, lng: 3.0 });
+    await alice.signalerDanger({ type: "Police", lat: 42.5, lng: 3.0 }); // un contrôle n'est jamais contourné
+    await alice.signalerDanger({ type: "accident", lat: 42.5, lng: 3.0 });
+    const trous = await bruno.nidsDePoule([{ lat: 42.5, lng: 3.0 }, { lat: 42.9, lng: 3.0 }]);
+    expect([...new Set(trous.map((h) => h.lat))].sort()).toEqual([42.5, 42.9]);
+    expect(trous.every((h) => P.typeDangerServeur(h.type) === "pothole")).toBe(true);
+  });
+
   test("format de l'appli", () => {
     expect(P.dangerPourAppli({ hazardId: "h1", type: "police", appType: null, lat: 1, lng: 2, votes: 3, createdAt: "2026-11-24T10:00:00.000Z" }))
       .toEqual({ id: "h1", type: "police", lat: 1, lng: 2, lon: 2, date: "2026-11-24T10:00:00.000Z", description: "", confirmations: 3, status: "active" });

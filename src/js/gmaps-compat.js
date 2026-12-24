@@ -660,18 +660,45 @@ async function resolvePoint(p) {
   return readLatLng(p);
 }
 
+/**
+ * Nids-de-poule signalés le long du trajet, un seul par endroit (50 m). Ne bloque jamais l'itinéraire :
+ * pas connecté, sans réseau ou plus de 3 s, liste vide. Les zones demandées sont arrondies à 0,1° (~10 km) :
+ * ni le départ ni l'arrivée exacts.
+ */
+async function nidsDePoule(o, d) {
+  const points = window.pointsSouverains;
+  if (!points?.possible()) return [];
+  const n = Math.max(1, Math.ceil(distanceMeters(o, d) / 70000));
+  const arrondi = (x) => Math.round(x * 10) / 10;
+  const zones = Array.from({ length: n }, (_, i) => (i + 0.5) / n)
+    .map((t) => ({ lat: arrondi(o.lat + t * (d.lat - o.lat)), lng: arrondi(o.lng + t * (d.lng - o.lng)) }));
+  try {
+    const trous = await Promise.race([points.nidsDePoule(zones), new Promise((r) => setTimeout(r, 3000, []))]);
+    // Signalé par plusieurs pilotes ou lu dans deux zones : compté une fois, sinon le détour s'additionne
+    const gardes = [];
+    for (const h of trous) if (!gardes.some((g) => distanceMeters(g, h) < 50)) gardes.push(h);
+    return gardes;
+  } catch (e) {
+    console.warn("[Carte] Nids-de-poule signalés illisibles :", e.message);
+    return [];
+  }
+}
+
 class DirectionsService {
   /** Itinéraire IGN sans autoroute par défaut (50 cc / VSP). */
   route(request = {}, callback) {
     const job = (async () => {
       const [o, d] = await Promise.all([resolvePoint(request.origin), resolvePoint(request.destination)]);
       const hour = new Date().getHours();
+      const mode = request.travelMode || TravelMode.DRIVING;
+      const brouterUrl = window.CONFIG?.SOVEREIGN?.BROUTER_URL || null;
       const route = await computeRoute(o, d, {
-        mode: request.travelMode || TravelMode.DRIVING,
+        mode,
         // Les 50 cc n'ont jamais le droit à l'autoroute : interdite même si la demande l'oublie.
         avoidHighways: true,
         // Trajet le plus sûr (BRouter) si le serveur l'a ; sinon IGN (map-engine.js)
-        brouterUrl: window.CONFIG?.SOVEREIGN?.BROUTER_URL || null,
+        brouterUrl,
+        eviter: brouterUrl && o && d && mode === TravelMode.DRIVING ? await nidsDePoule(o, d) : [],
         valhallaUrl: window.CONFIG?.SOVEREIGN?.VALHALLA_URL || null,
         // shortcut: nuit = avant 7 h ou après 19 h toute l'année (prudent l'été), à remplacer par le coucher du soleil
         nuit: hour < 7 || hour >= 19,

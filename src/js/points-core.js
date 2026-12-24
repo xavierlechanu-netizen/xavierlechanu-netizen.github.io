@@ -150,6 +150,12 @@ export function createPointsSouverains({ sovereign }) {
       return Array.isArray(res.hazards) ? res.hazards.map(dangerPourAppli) : [];
     },
 
+    /** Nids-de-poule signalés à moins de 50 km de chaque zone { lat, lng } (l'itinéraire les contourne). */
+    async nidsDePoule(zones) {
+      const listes = await Promise.all(zones.map((z) => this.dangersAutour({ ...z, radiusKm: 50 })));
+      return listes.flat().filter((h) => typeDangerServeur(h.type) === "pothole");
+    },
+
     /** Vote : "confirm" (toujours là) ou "resolve" (disparu). Renvoie { votes, active }. */
     async voterDanger(hazardId, vote) {
       return appel(`/hazards/${encodeURIComponent(hazardId)}/vote`, { method: "POST", body: { vote } });

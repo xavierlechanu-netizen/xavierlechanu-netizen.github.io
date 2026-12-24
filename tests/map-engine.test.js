@@ -213,6 +213,18 @@ describe("Services IGN (réseau simulé)", () => {
     expect(r.durationSec).toBe(Math.round(320 / (45 / 3.6))); // 45 km/h
   });
 
+  test("nids-de-poule signalés : contournés par BRouter sans être interdits, 100 au plus", async () => {
+    const f = fakeFetch({ features: [{ geometry: { coordinates: [[4.2, 45.37], [4.203, 45.371]] }, properties: { "track-length": "320", voicehints: [] } }] });
+    const go = (eviter) => E.computeRoute({ lat: 45.37, lng: 4.2 }, { lat: 45.371, lng: 4.203 }, { brouterUrl: "https://api.test/brouter", eviter }, f);
+    await go([{ lat: 45.6505, lng: 4.2765 }, { lat: 45.6542, lng: 4.2736 }]);
+    // lng,lat,rayon,poids : sans le poids, BRouter interdit la zone (23 km de détour pour un trou sur un pont)
+    expect(f.calls[0].url).toMatch(/&nogos=4\.27650,45\.65050,30,20\|4\.27360,45\.65420,30,20$/);
+    await go([]);
+    expect(f.calls[1].url).not.toContain("nogos");
+    await go(Array.from({ length: 150 }, (_, i) => ({ lat: 45 + i / 100, lng: 4 })));
+    expect(f.calls[2].url.split("|").length - 1).toBe(100); // 1 entre départ et arrivée, 99 entre les trous
+  });
+
   test("BRouter en panne ou sans trajet : repli sur l'itinéraire IGN (autoroutes toujours interdites)", async () => {
     const ign = { distance: 1000, geometry: { coordinates: [[4.2, 45.37], [4.21, 45.37]] }, portions: [] };
     for (const brouter of [{ ok: false, status: 500, json: async () => ({}) }, { ok: true, status: 200, json: async () => ({}) }]) {

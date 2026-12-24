@@ -264,13 +264,17 @@ export function isForbiddenFor50cc(step) {
  * évite routes rapides, fortes pentes et, la nuit, routes noires et forêts. Autoroutes et voies express
  * y sont interdites. Consignes tirées des virages de BRouter [index, code, sortie, distance, angle].
  */
-export async function computeSafeRoute(o, d, { brouterUrl, nuit = false, aDeux = false, timeoutMs }, fetchFn = globalThis.fetch) {
+export async function computeSafeRoute(o, d, { brouterUrl, nuit = false, aDeux = false, eviter = [], timeoutMs }, fetchFn = globalThis.fetch) {
   // Délai selon la distance : Aurec → Paris (400 km à vol d'oiseau) demande 10 à 19 s à BRouter ;
   // avec 10 s pour tous, les longs trajets partaient sur l'IGN. 22/12/2026 : Aurec → Bruges (680 km à vol d'oiseau, 22 à 37 s côté serveur)
   // coupé à 45 s dans l'appli, et le repli ne traverse pas les frontières. Plafond au-dessus du maxRunningTime (60 s) du serveur.
   if (timeoutMs == null) timeoutMs = Math.min(65000, 10000 + 0.12 * distanceMeters(o, d));
+  // Nids-de-poule : 30 m de rayon, poids 20 = environ 1 km de détour au plus par trou. Sans poids, BRouter interdit la
+  // zone : 23 km au lieu de 8 pour un trou sur un pont, et aucun trajet si l'arrivée est dessus (essais du 24/12/2026).
+  // shortcut: 100 trous au plus (longueur de l'adresse), à revoir si les signalements deviennent nombreux
+  const nogos = eviter.slice(0, 100).map((p) => `${p.lng.toFixed(5)},${p.lat.toFixed(5)},30,20`).join("|");
   const params = `lonlats=${o.lng},${o.lat}|${d.lng},${d.lat}&profile=mon50cc-securite&alternativeidx=0&format=geojson&timode=2` +
-    `&profile:nuit=${nuit ? 1 : 0}&profile:a_deux=${aDeux ? 1 : 0}`;
+    `&profile:nuit=${nuit ? 1 : 0}&profile:a_deux=${aDeux ? 1 : 0}` + (nogos && `&nogos=${nogos}`);
   const ctrl = typeof AbortController === "function" ? new AbortController() : null;
   const timer = ctrl && setTimeout(() => ctrl.abort(), timeoutMs);
   let data;
