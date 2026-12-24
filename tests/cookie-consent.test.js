@@ -134,5 +134,6 @@ describe("Un seul bandeau sur le site", () => {
     expect(html).toMatch(/data-action="openCookieChoices\(\)"/);
     expect(html).toMatch(/\/js\/cookie-consent\.js/);
     expect(html).not.toMatch(/vaut\s+acceptation/);
+    expect(html).toMatch(/Trajet en cours \(stockage local et cache\)/); // itinéraire gardé par offline-route.js
   });
 });
