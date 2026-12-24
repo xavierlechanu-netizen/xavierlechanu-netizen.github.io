@@ -1,7 +1,7 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
 import { HapticNav, NAV_MODES } from './haptic-navigation.js';
-import { signalerAuServeur, dangersAutour, pointsSouverains } from './points.js';
+import { signalerAuServeur, dangersAutour, pointsSouverains, policeInterdite, MESSAGE_POLICE_SUISSE } from './points.js';
 import { hazardLabel } from './points-core.js';
 import { routeColor } from './season-theme.js';
 
@@ -16,9 +16,9 @@ const DANGER_TYPES = [
   { id: 'GRAVEL',     icon: '⚠️', label: 'Gravillons',       color: '#ffaa00' },
   { id: 'SLIPPERY',   icon: '🌧️', label: 'Route glissante', color: '#3399ff' },
   { id: 'ROADWORKS',  icon: '🚧', label: 'Travaux',          color: '#ff9900' },
-  { id: 'ACCIDENT',   icon: '🚨', label: 'Accident',         color: '#ff0044' },
+  { id: 'ACCIDENT',   icon: '🚗💥<span style="display:inline-block;transform:rotate(75deg)">🛵</span>', label: 'Accident',         color: '#ff0044' },
   { id: 'BLIND_SPOT', icon: '🚛', label: 'Angle mort camion',color: '#9c27b0' },
-  { id: 'POLICE',     icon: '👮', label: 'Contrôle',         color: '#6666ff' },
+  { id: 'POLICE',     icon: '🚨', label: 'Zone de danger',   color: '#6666ff' },
   { id: 'ANIMAL',     icon: '🦊', label: 'Animal sur route', color: '#8bc34a' },
 ];
 
@@ -179,6 +179,15 @@ function updateUserPosition(pos) {
 }
 
 // --- Chargement des dangers Firestore filtrés par Geohash ---
+/** Image d'un danger sur la carte ; icon vient de DANGER_TYPES, jamais d'un texte reçu. */
+function imageDanger({ icon, color }) {
+  const rond = document.createElement('div');
+  rond.style.cssText = `background:#fff; border:3px solid ${color}; border-radius:16px; box-sizing:border-box; min-width:32px; height:32px; padding:0 6px; display:flex; align-items:center; justify-content:center; white-space:nowrap; font-size:16px;`;
+  // eslint-disable-next-line no-restricted-syntax
+  rond.innerHTML = icon;
+  return rond;
+}
+
 function loadDangers(userGeohash) {
   if (typeof db === 'undefined' || !userGeohash) return;
 
@@ -214,15 +223,8 @@ function loadDangers(userGeohash) {
         position: { lat, lng },
         map,
         title: type.label,
-        label: { text: type.icon, fontSize: '20px' },
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 14,
-          fillColor: type.color,
-          fillOpacity: 0.4,
-          strokeColor: type.color,
-          strokeWeight: 2,
-        },
+        content: imageDanger(type),
+        centered: true,
         animation: google.maps.Animation.DROP
       });
       
@@ -286,15 +288,8 @@ function loadDangers(userGeohash) {
             position: { lat: d.lat, lng: d.lng },
             map,
             title: type.label,
-            label: { text: type.icon, fontSize: '20px' },
-            icon: {
-              path: google.maps.SymbolPath.CIRCLE,
-              scale: 14,
-              fillColor: type.color,
-              fillOpacity: 0.2,
-              strokeColor: type.color,
-              strokeWeight: 2,
-            }
+            content: imageDanger(type),
+            centered: true
           });
 
           // Stocker les métadonnées pour détection de proximité pendant la navigation
@@ -767,6 +762,10 @@ async function signalerDanger() {
   }
   if (!currentPosition) {
     alert('GPS en cours de localisation... Réessaie dans quelques secondes.');
+    return;
+  }
+  if (policeInterdite({ type: selectedDangerType, lat: currentPosition.lat, lng: currentPosition.lng })) {
+    alert(MESSAGE_POLICE_SUISSE);
     return;
   }
 

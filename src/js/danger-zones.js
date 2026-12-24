@@ -50,18 +50,18 @@ window.DangerZones = {
       voiceAlert: "Zone de travaux signalée sur votre itinéraire.",
     },
     ACCIDENT: {
-      icon: "🚨",
+      icon: '🚗💥<span style="display:inline-block;transform:rotate(75deg)">🛵</span>', // une voiture et un deux-roues couché
       label: "Accident",
       priority: 4,
       color: "#ff0044",
       voiceAlert: "Accident signalé devant vous. Réduisez votre vitesse.",
     },
     POLICE: {
-      icon: "👮",
-      label: "Contrôle",
+      icon: "🚨",
+      label: "Zone de danger",
       priority: 1,
       color: "#6666ff",
-      voiceAlert: "Contrôle de police signalé à proximité.",
+      voiceAlert: "Zone de danger signalée à proximité.",
     },
     ANIMAL: {
       icon: "🐾",
@@ -165,7 +165,7 @@ window.DangerZones = {
       this.mapMarkers[markerId].setLatLng([hazard.lat, hazard.lng]);
     } else {
       const icon = L.divIcon({
-        html: `<div style="background:${typeInfo.color}; color:#fff; border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center; font-size:16px; box-shadow:0 0 15px ${typeInfo.color}; border:2px solid #fff;">
+        html: `<div style="background:#fff; border-radius:16px; box-sizing:border-box; min-width:32px; width:max-content; padding:0 6px; height:32px; position:relative; left:50%; transform:translateX(-50%); display:flex; align-items:center; justify-content:center; white-space:nowrap; font-size:16px; box-shadow:0 0 15px ${typeInfo.color}; border:3px solid ${typeInfo.color};">
                  ${typeInfo.icon}
                </div>`,
         className: "hazard-leaflet-marker",

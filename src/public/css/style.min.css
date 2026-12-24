@@ -840,35 +840,6 @@ body, html {
 
 #btn-hazard-main { left: 25px; background: rgba(220, 20, 20, 0.8) !important; color: white !important; }
 
-#hazard-options, #radar-options {
-    position: absolute;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 110px);
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-    z-index: 2500;
-    transition: opacity 0.3s, transform 0.3s;
-}
-
-#hazard-options { left: 25px; }
-
-#hazard-options button, #radar-options button {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    border: 2px solid rgba(255,255,255,0.2);
-    font-size: 1.2rem;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    color: white;
-    cursor: pointer;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
-    transition: transform 0.2s;
-}
-
-#hazard-options button:active, #radar-options button:active { transform: scale(0.9); }
-
 .hidden { display: none !important; }
 .night-theme {
     filter: brightness(0.8) contrast(1.1) saturate(1.2);

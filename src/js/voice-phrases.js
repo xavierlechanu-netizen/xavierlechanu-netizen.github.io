@@ -76,7 +76,7 @@ export const PHRASES = {
   "Attention, chaussée glissante signalée.": { en: "Caution, slippery road reported.", es: "Atención, calzada resbaladiza señalada." },
   "Zone de travaux signalée sur votre itinéraire.": { en: "Roadworks reported on your route.", es: "Obras señaladas en su ruta." },
   "Accident signalé devant vous. Réduisez votre vitesse.": { en: "Accident reported ahead. Slow down.", es: "Accidente señalado delante. Reduzca la velocidad." },
-  "Contrôle de police signalé à proximité.": { en: "Police check reported nearby.", es: "Control policial señalado cerca." },
+  "Zone de danger signalée à proximité.": { en: "Danger zone reported nearby.", es: "Zona de peligro señalada cerca." },
   "Animal signalé sur la chaussée, ralentissez.": { en: "Animal reported on the road, slow down.", es: "Animal señalado en la calzada, reduzca la velocidad." },
   "Route inondée signalée. Évitez cette zone.": { en: "Flooded road reported. Avoid this area.", es: "Carretera inundada señalada. Evite esta zona." },
   "Alerte de sécurité absolue. Vigilance Rouge Météo France en cours.": { en: "Maximum safety alert. Météo-France red warning in force.", es: "Alerta de seguridad máxima. Alerta roja de Météo-France en curso." },

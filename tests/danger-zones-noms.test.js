@@ -9,11 +9,12 @@ const read = (f) => fs.readFileSync(path.join(__dirname, "../src/js", f), "utf8"
   .replace(/^import .*$/gm, "").replace(/^export /gm, "");
 
 test.each([
-  ["Police", "👮 Police"],
+  ["Police", "🚨 Zone de danger"],
+  ["ACCIDENT", '🚗💥<span style="display:inline-block;transform:rotate(75deg)">🛵</span> Accident'],
   ["Route Dégradée", "⚠️ Route dégradée"],
   ["animal", "🐾 Animal sur la route"],
   ["danger_immediat", "⚠️ Danger immédiat"],
-  ["radar", "⚠️ Radar"],
+  ["police", "🚨 Zone de danger"],
   ["POTHOLE", "🕳️ Nid-de-poule"],
 ])("%s s'affiche « %s »", (type, attendu) => {
   // Même méthode que les autres tests du projet pour charger un module ES sans transpilation

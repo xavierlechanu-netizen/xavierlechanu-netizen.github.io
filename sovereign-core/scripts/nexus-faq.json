@@ -11,7 +11,7 @@
   },
   {
     "q": "Comment signaler un danger ?",
-    "a": "Ouvre le menu de signalement et choisis le type : nid-de-poule, accident, police, travaux, obstacle, météo… Il apparaît sur la carte des autres pilotes. Tu gagnes 25 points (100 par jour au maximum).",
+    "a": "Ouvre le menu de signalement et choisis le type : nid-de-poule, accident, zone de danger, travaux, obstacle, météo… Il apparaît sur la carte des autres pilotes. Tu gagnes 25 points (100 par jour au maximum).",
     "statut": "valide"
   },
   {

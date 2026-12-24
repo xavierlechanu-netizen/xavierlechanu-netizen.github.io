@@ -4,7 +4,7 @@
 import { secureGetItem, secureSetItem } from "./config.js";
 import { registerAction } from "./actionRegistry.js";
 import { distanceMeters } from "./geo-math.js";
-import { dangersAutour } from "./points.js";
+import { dangersAutour, policeInterdite, MESSAGE_POLICE_SUISSE } from "./points.js";
 import { hazardLabel, isAnimalType } from "./points-core.js";
 
 export const HAZARD_SEARCH_RADIUS_M = 25000;
@@ -89,6 +89,10 @@ export async function saveHazard(type, description = "") {
     alert("Position GPS introuvable : rien n'a été signalé.");
     return false;
   }
+  if (policeInterdite({ type, lat: pos.lat, lng: pos.lng })) {
+    alert(MESSAGE_POLICE_SUISSE);
+    return false;
+  }
 
   if (typeof window.isUserBanned === "function" && window.isUserBanned()) {
     const remaining = Math.ceil((window.session.bannedUntil - Date.now()) / 60000);
@@ -146,7 +150,8 @@ export async function loadHazards() {
   for (const { hazard, position } of selectNearbyHazards(records, center)) {
     const icon = document.createElement("div");
     icon.style.cssText = `width:18px; height:18px; background-color:${hazardColor(hazard.type)}; border:2px solid white; border-radius:50%;`;
-    const marker = new window.googleLibraries.AdvancedMarkerElement({ position, map, content: icon });
+    // Sous l'image du danger (danger-zones.js), qui arrive jusqu'à une minute après : posé dessus, le rond la cachait
+    const marker = new window.googleLibraries.AdvancedMarkerElement({ position, map, content: icon, centered: true, zIndex: -1000 });
     const info = new google.maps.InfoWindow({ content: hazardInfoContent(hazard) });
     marker.addListener("click", () => info.open(map, marker));
     window.hazardMarkers.push(marker);

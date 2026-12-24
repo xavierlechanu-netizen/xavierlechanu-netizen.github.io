@@ -175,7 +175,7 @@ window.NexusAtlasEngine = {
     ) {
       return {
         action: "REPORT_POLICE",
-        reply: `Rien n'est encore envoyé : choisissez dans le menu des signalements.`,
+        reply: `Rien n'est encore envoyé : touchez « Zone de danger » dans le menu pour le signaler.`,
       };
     }
     // Diagnostic : à l'arrêt depuis le 14/11/2026 (CGU, article 4). « Mon moteur cale » va aux réponses de Nexus.
