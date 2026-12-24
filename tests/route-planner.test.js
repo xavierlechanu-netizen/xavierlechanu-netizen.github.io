@@ -13,7 +13,7 @@ const stripModule = (code) =>
 const EXPORTS = [
   "AVG_SPEED_MS", "DUO_FACTOR", "isDuoRide", "travelModeFor", "pickRouteIndex", "routeFromDirections", "estimateDurationSec",
   "instructionText", "maneuverKind", "maneuverIcon", "ferrySteps", "arrivalLabel",
-  "calculateRouteSansAutoroute", "cancelRoute", "searchDestination", "onGpsFix", "isGuiding",
+  "calculateRouteSansAutoroute", "cancelRoute", "searchDestination", "onGpsFix", "isGuiding", "resumeSavedRoute",
 ];
 
 // Modules ESM (navigateur) : on retire imports et "export" pour les évaluer ici, avec les vraies
@@ -272,6 +272,112 @@ describe("Calcul et affichage de l'itinéraire", () => {
     } finally {
       online.mockRestore();
     }
+  });
+
+  // Retour terrain du 24/12/2026 : l'iPhone avait fermé l'appli en route, il fallait refaire l'itinéraire
+  describe("reprise d'un trajet interrompu", () => {
+    const KEY = "mon50cc_offline_route";
+    const card = () => document.getElementById("resume-route");
+    const button = (text) => [...card().querySelectorAll("button")].find((b) => b.textContent.includes(text));
+
+    /** Trajet en cours puis page rechargée : module neuf, écran neuf, itinéraire gardé dans le téléphone. */
+    async function reopenedApp() {
+      localStorage.clear();
+      await loadModule().calculateRouteSansAutoroute(LILLE, ROUBAIX);
+      document.body.innerHTML = PAGE;
+      installMap();
+      return loadModule();
+    }
+
+    test("avec du réseau : proposé, puis recalculé depuis la position actuelle", async () => {
+      const R = await reopenedApp();
+      R.resumeSavedRoute();
+      expect(requests).toHaveLength(0); // rien sans l'accord du pilote
+      expect(card().getAttribute("role")).toBe("dialog");
+      window.currentPosition = { lat: 50.65, lng: 3.1 };
+      button("REPRENDRE").click();
+      await flush();
+      expect(card()).toBeNull();
+      expect(requests).toHaveLength(1);
+      expect(requests[0].origin).toMatchObject({ lat: 50.65, lng: 3.1 });
+      expect(requests[0].destination).toMatchObject(ROUBAIX);
+      expect(requests[0].avoidHighways).toBe(true);
+      expect(R.isGuiding()).toBe(true);
+    });
+
+    test("GPS pas encore trouvé : le trajet repart à la première position", async () => {
+      const R = await reopenedApp();
+      R.resumeSavedRoute();
+      jest.useFakeTimers();
+      button("REPRENDRE").click();
+      jest.advanceTimersByTime(3000);
+      expect(requests).toHaveLength(0);
+      window.currentPosition = LILLE;
+      jest.advanceTimersByTime(1000);
+      expect(requests).toHaveLength(1);
+    });
+
+    test("« Non » : itinéraire oublié, jamais reproposé", async () => {
+      const R = await reopenedApp();
+      R.resumeSavedRoute();
+      button("Non").click();
+      expect(card()).toBeNull();
+      expect(localStorage.getItem(KEY)).toBeNull();
+      R.resumeSavedRoute();
+      expect(card()).toBeNull();
+    });
+
+    test("trajet arrivé ou arrêté : rien n'est proposé", async () => {
+      localStorage.clear();
+      const before = loadModule();
+      await before.calculateRouteSansAutoroute(LILLE, ROUBAIX);
+      before.cancelRoute();
+      loadModule().resumeSavedRoute();
+      expect(card()).toBeNull();
+    });
+
+    test("plus de 12 h : rien n'est proposé et l'itinéraire est effacé du téléphone", async () => {
+      const R = await reopenedApp();
+      const saved = JSON.parse(localStorage.getItem(KEY));
+      localStorage.setItem(KEY, JSON.stringify({ ...saved, savedAt: Date.now() - 13 * 3600 * 1000 }));
+      R.resumeSavedRoute();
+      expect(card()).toBeNull();
+      expect(localStorage.getItem(KEY)).toBeNull();
+    });
+
+    test("un autre itinéraire est demandé : la proposition disparaît, ou ne vient pas", async () => {
+      const R = await reopenedApp();
+      R.resumeSavedRoute();
+      await R.calculateRouteSansAutoroute(ROUBAIX, LILLE);
+      expect(card()).toBeNull();
+      R.resumeSavedRoute();
+      expect(card()).toBeNull();
+    });
+
+    test("sans réseau : l'itinéraire gardé s'affiche tout seul, comme avant", async () => {
+      const R = await reopenedApp();
+      const online = jest.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+      try {
+        R.resumeSavedRoute();
+        expect(card()).toBeNull();
+        expect(R.isGuiding()).toBe(true);
+        expect(R.speak).toHaveBeenCalledWith("Pas de réseau. Reprise de l'itinéraire enregistré.");
+      } finally {
+        online.mockRestore();
+      }
+    });
+
+    test("carte lente à s'afficher : la proposition attend", async () => {
+      const R = await reopenedApp();
+      const map = window.map;
+      window.map = null;
+      jest.useFakeTimers();
+      R.resumeSavedRoute();
+      expect(card()).toBeNull();
+      window.map = map;
+      jest.advanceTimersByTime(1000);
+      expect(card()).not.toBeNull();
+    });
   });
 
   test("itinéraire sans autoroute tracé, bandeau rempli et annoncé", async () => {

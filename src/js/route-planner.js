@@ -349,6 +349,7 @@ export async function calculateRouteSansAutoroute(start, end, { reroute = false 
   }
 
   window.currentRouteDestination = end;
+  byId("resume-route")?.remove(); // un itinéraire est demandé : plus rien à reprendre
   const ticket = ++routeTicket;
   if (!reroute) {
     stopGuidance(); // nouvel itinéraire demandé : l'ancien guidage s'arrête
@@ -521,21 +522,75 @@ export async function searchDestination() {
 }
 
 /**
- * Application rouverte sans réseau (le téléphone a fermé l'onglet en route) : reprend l'itinéraire
- * gardé depuis moins de 12 h. shortcut: attend 3 s que la carte soit prête ; passer à un événement
- * « carte prête » si la carte met plus longtemps à s'afficher.
+ * Application rouverte alors qu'un trajet n'était ni arrivé ni arrêté (le téléphone a fermé la page en
+ * route) : l'itinéraire gardé depuis moins de 12 h reprend tout seul sans réseau, et est proposé sinon.
  */
-function resumeOfflineRoute() {
-  if (globalThis.navigator?.onLine !== false || !window.google?.maps || !window.map) return;
+function resumeSavedRoute(tries = 10) {
+  if (routeTicket > 0) return; // un itinéraire a déjà été demandé depuis l'ouverture
+  if (!window.google?.maps || !window.map) {
+    if (tries > 0) setTimeout(() => resumeSavedRoute(tries - 1), 1000); // carte lente à s'afficher
+    return;
+  }
   const saved = loadSavedRoute();
-  if (!saved?.destination) return;
+  if (!saved?.destination) {
+    clearSavedRoute(); // plus de 12 h : le trajet ne reste pas dans le téléphone
+    return;
+  }
+  if (globalThis.navigator?.onLine !== false) {
+    offerResume(saved);
+    return;
+  }
   window.currentRouteDestination = saved.destination;
   const ticket = ++routeTicket;
   clearRouteLayers();
   showRoute(ticket, { path: saved.path, leg: saved.leg, warnings: saved.warnings }, saved.destination);
   speak("Pas de réseau. Reprise de l'itinéraire enregistré.");
 }
-if (typeof window !== "undefined") setTimeout(resumeOfflineRoute, 3000);
+
+/** « Reprendre le trajet ? ». L'appui permet aussi à l'iPhone de garder l'écran allumé (wake-lock.js). */
+function offerResume(saved) {
+  const card = document.createElement("div");
+  card.id = "resume-route";
+  card.setAttribute("role", "dialog");
+  card.setAttribute("aria-labelledby", "resume-route-title");
+  card.style.cssText =
+    "position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:min(90%,360px); box-sizing:border-box; padding:22px; z-index:20001; background:#1a1a1a; color:#fff; border:2px solid #ffb703; border-radius:16px; text-align:center;";
+  const title = document.createElement("h2");
+  title.id = "resume-route-title";
+  title.textContent = "Reprendre le trajet ?";
+  title.style.cssText = "margin:0 0 8px; font-size:1.25rem; color:#ffb703;";
+  const text = document.createElement("p");
+  text.textContent = `Votre itinéraire de ${arrivalTimeText(0, saved.savedAt)} n'est pas terminé. Il repartira de votre position actuelle.`;
+  text.style.cssText = "margin:0 0 16px; font-size:1rem; line-height:1.4;";
+  const button = (label, css, onClick) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.style.cssText = `width:100%; min-height:52px; border-radius:30px; font-weight:bold; font-size:1.05rem; cursor:pointer; ${css}`;
+    b.addEventListener("click", () => {
+      card.remove();
+      onClick();
+    });
+    return b;
+  };
+  card.append(
+    title,
+    text,
+    button("REPRENDRE", "background:#ffb703; color:#000; border:none; margin-bottom:10px;", () => {
+      if (!window.currentPosition) speak("Recherche de votre position GPS. L'itinéraire démarrera automatiquement dès que possible.");
+      resumeFromHere(routeTicket, saved.destination);
+    }),
+    button("Non, l'oublier", "background:transparent; color:#fff; border:1px solid #888;", clearSavedRoute),
+  );
+  document.body.appendChild(card);
+}
+
+/** Départ dès que le GPS a trouvé le pilote, sauf si un autre itinéraire est demandé entre-temps. */
+function resumeFromHere(ticket, destination) {
+  if (window.currentPosition) calculateRouteSansAutoroute(window.currentPosition, destination);
+  else later(ticket, 1000, () => resumeFromHere(ticket, destination));
+}
+if (typeof window !== "undefined") setTimeout(resumeSavedRoute, 3000);
 
 // Appelées par les boutons de la page (data-action) et par d'autres modules (assistant vocal,
 // roadbooks, mode rodage…) à travers window.

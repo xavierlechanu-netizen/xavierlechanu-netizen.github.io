@@ -152,11 +152,27 @@ describe("Points par le serveur du VPS", () => {
     expect(await bruno.voterDanger(hazardId, "peut-être").catch((e) => e.status)).toBe(400);
   });
 
-  test("un danger de plus de 24 h n'est plus montré", async () => {
+  test("un danger trop ancien n'est plus montré, un nid-de-poule a sa propre durée", async () => {
     const vieux = await store.createHazard({ uid: PILOTES[0].uid, type: "pothole", lat: 43.1, lng: 5.9 });
     const proches = (sinceMs) => store.findHazardsNear({ lat: 43.1, lng: 5.9, radiusM: 500, sinceMs });
     expect((await proches(Date.now() - 24 * 3600 * 1000)).map((h) => h.hazardId)).toContain(vieux.hazardId);
     expect(await proches(Date.now() + 1000)).toEqual([]);
+    // Nid-de-poule : sa propre durée, plus longue, même signalé par un seul pilote
+    const obstacle = await store.createHazard({ uid: PILOTES[0].uid, type: "obstacle", lat: 43.1, lng: 5.9 });
+    const gardes = (await store.findHazardsNear({ lat: 43.1, lng: 5.9, radiusM: 500, sinceMs: Date.now() + 1000, potholeSinceMs: 0 })).map((h) => h.hazardId);
+    expect(gardes).toContain(vieux.hazardId);
+    expect(gardes).not.toContain(obstacle.hazardId);
+  });
+
+  test("nids-de-poule à contourner : tous les noms de l'appli, rien d'autre qu'un trou", async () => {
+    const [alice, bruno] = await Promise.all(PILOTES.slice(0, 2).map((p) => telephone(p.email)));
+    await alice.signalerDanger({ type: "Route Dégradée", lat: 42.5, lng: 3.0 });
+    await alice.signalerDanger({ type: "POTHOLE", lat: 42.9, lng: 3.0 });
+    await alice.signalerDanger({ type: "Police", lat: 42.5, lng: 3.0 }); // un contrôle n'est jamais contourné
+    await alice.signalerDanger({ type: "accident", lat: 42.5, lng: 3.0 });
+    const trous = await bruno.nidsDePoule([{ lat: 42.5, lng: 3.0 }, { lat: 42.9, lng: 3.0 }]);
+    expect([...new Set(trous.map((h) => h.lat))].sort()).toEqual([42.5, 42.9]);
+    expect(trous.every((h) => P.typeDangerServeur(h.type) === "pothole")).toBe(true);
   });
 
   test("format de l'appli", () => {

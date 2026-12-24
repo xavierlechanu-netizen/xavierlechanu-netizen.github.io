@@ -143,11 +143,17 @@ export function createPointsSouverains({ sovereign }) {
       return { hazardId: res.hazardId };
     },
 
-    /** Dangers des dernières 24 h autour d'un point, au format de l'appli. */
+    /** Dangers encore montrés par le serveur autour d'un point (24 h, plus pour un défaut de la route), au format de l'appli. */
     async dangersAutour({ lat, lng, radiusKm = 25 }) {
       const q = `lat=${Number(lat)}&lng=${Number(lng)}&radiusKm=${Number(radiusKm)}`;
       const res = await appel(`/hazards?${q}`, { method: "GET" });
       return Array.isArray(res.hazards) ? res.hazards.map(dangerPourAppli) : [];
+    },
+
+    /** Nids-de-poule signalés à moins de 50 km de chaque zone { lat, lng } (l'itinéraire les contourne). */
+    async nidsDePoule(zones) {
+      const listes = await Promise.all(zones.map((z) => this.dangersAutour({ ...z, radiusKm: 50 })));
+      return listes.flat().filter((h) => typeDangerServeur(h.type) === "pothole");
     },
 
     /** Vote : "confirm" (toujours là) ou "resolve" (disparu). Renvoie { votes, active }. */

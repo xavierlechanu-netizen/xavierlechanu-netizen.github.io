@@ -173,6 +173,51 @@ describe("google.maps souverain (Leaflet + IGN)", () => {
     }
   });
 
+  describe("DirectionsService : nids-de-poule signalés contournés", () => {
+    const route = (req) => new Promise((resolve) => new gm.DirectionsService().route(req, (r, s) => resolve({ r, s })));
+    const req = { origin: { lat: 45.3712, lng: 4.2034 }, destination: { lat: 45.6789, lng: 4.2712 }, travelMode: "DRIVING" };
+    const url = () => global.fetch.mock.calls[0][0];
+    beforeEach(() => {
+      global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ features: [{ geometry: { coordinates: [[4.2, 45.37], [4.27, 45.67]] },
+        properties: { "track-length": "40000", voicehints: [] } }] }) }));
+      window.CONFIG = { SOVEREIGN: { BROUTER_URL: "https://api.test/brouter" } };
+    });
+    afterEach(() => { delete window.CONFIG; delete window.pointsSouverains; jest.useRealTimers(); });
+
+    test("cherchés dans une zone arrondie (ni départ ni arrivée exacts), un seul par endroit", async () => {
+      const nidsDePoule = jest.fn(async () => [{ lat: 45.6505, lng: 4.2765 }, { lat: 45.65052, lng: 4.27648 }, { lat: 45.6542, lng: 4.2736 }]);
+      window.pointsSouverains = { possible: () => true, nidsDePoule };
+      expect((await route(req)).s).toBe("OK");
+      expect(nidsDePoule).toHaveBeenCalledWith([{ lat: 45.5, lng: 4.2 }]);
+      expect(url()).toMatch(/&nogos=[^|]+\|[^|]+$/); // deux signalements du même trou : un seul détour
+    });
+
+    test("long trajet : une zone tous les 70 km au plus", async () => {
+      const nidsDePoule = jest.fn(async () => []);
+      window.pointsSouverains = { possible: () => true, nidsDePoule };
+      await route({ ...req, destination: { lat: 48.8532, lng: 2.3692 } }); // Aurec → Paris, 410 km
+      const zones = nidsDePoule.mock.calls[0][0];
+      expect(zones).toHaveLength(6);
+      expect(zones[0].lat).toBeLessThan(45.8);
+      expect(zones[5].lat).toBeGreaterThan(48.4);
+    });
+
+    test("pas connecté, serveur en panne ou muet : itinéraire normal, sans attendre", async () => {
+      const nidsDePoule = jest.fn(async () => { throw new Error("réseau"); });
+      window.pointsSouverains = { possible: () => false, nidsDePoule };
+      expect((await route(req)).s).toBe("OK");
+      expect(nidsDePoule).not.toHaveBeenCalled();
+      window.pointsSouverains.possible = () => true;
+      expect((await route(req)).s).toBe("OK");
+      jest.useFakeTimers();
+      nidsDePoule.mockImplementation(() => new Promise(() => {}));
+      const p = route(req);
+      await jest.advanceTimersByTimeAsync(3000);
+      expect((await p).s).toBe("OK");
+      for (const [u] of global.fetch.mock.calls) expect(u).not.toContain("nogos");
+    });
+  });
+
   test("Geocoder : erreur réseau → liste vide, jamais d'exception", async () => {
     global.fetch = jest.fn(async () => ({ ok: false, status: 503, json: async () => ({}) }));
     const res = await new gm.Geocoder().geocode({ address: "10 rue de Rivoli Paris" });
