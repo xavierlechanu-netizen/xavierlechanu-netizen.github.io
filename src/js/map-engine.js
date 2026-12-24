@@ -335,17 +335,36 @@ const FRANCE_POLYGONS = [
   [[8.5, 41.35], [9.6, 41.9], [9.55, 43.05], [8.6, 42.4]], // Corse
 ];
 
+// Suisse (lng, lat), tracée un peu au-delà de la frontière côté France pour n'oublier aucune commune suisse : les 3 187 392 adresses
+// du registre swisstopo sont dedans (24/12/2026). Large côté Allemagne, Autriche et Italie, que l'appli ne sert pas.
+const SUISSE_POLYGON = [
+  [5.94, 46.11], [5.94, 46.24], [6.08, 46.26], [6.1, 46.37], [6.04, 46.39], [6.04, 46.48], [6.09, 46.56], [6.13, 46.62], [6.2, 46.67],
+  [6.3, 46.71], [6.38, 46.76], [6.42, 46.84], [6.42, 46.99], [6.6, 47.02], [6.66, 47.07], [6.72, 47.12], [6.8, 47.16], [6.87, 47.22],
+  [6.91, 47.27], [6.96, 47.31], [6.85, 47.34], [6.85, 47.39], [6.89, 47.43], [6.96, 47.52], [7.25, 47.52], [7.27, 47.46], [7.38, 47.46],
+  [7.41, 47.52], [7.49, 47.58], [7.54, 47.61], [7.6, 47.62], [7.6, 47.9], [10.6, 47.9], [10.6, 45.75], [7.15, 45.75], [7.06, 45.84],
+  [7.03, 45.95], [6.98, 46.0], [6.92, 46.02], [6.87, 46.05], [6.87, 46.1], [6.77, 46.12], [6.77, 46.2], [6.84, 46.26], [6.82, 46.27],
+  [6.78, 46.3], [6.75, 46.35], [6.77, 46.41], [6.7, 46.43], [6.5, 46.43], [6.35, 46.41], [6.28, 46.39], [6.24, 46.34], [6.27, 46.32],
+  [6.31, 46.27], [6.335, 46.25], [6.335, 46.22], [6.31, 46.19], [6.25, 46.16], [6.2, 46.13], [6.15, 46.11],
+];
+
+function dansPolygone(p, poly) {
+  let dedans = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > p.lat !== yj > p.lat && p.lng < ((xj - xi) * (p.lat - yi)) / (yj - yi) + xi) dedans = !dedans;
+  }
+  return dedans;
+}
+
+/** Vrai en Suisse et juste au bord de sa frontière. */
+export function enSuisse(p) {
+  return dansPolygone(p, SUISSE_POLYGON);
+}
+
 /** Vrai si le point est en France métropolitaine (IGN et BRouter couvrent ce territoire). */
 export function enFrance(p) {
-  return FRANCE_POLYGONS.some((poly) => {
-    let dedans = false;
-    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-      const [xi, yi] = poly[i];
-      const [xj, yj] = poly[j];
-      if (yi > p.lat !== yj > p.lat && p.lng < ((xj - xi) * (p.lat - yi)) / (yj - yi) + xi) dedans = !dedans;
-    }
-    return dedans;
-  });
+  return FRANCE_POLYGONS.some((poly) => dansPolygone(p, poly));
 }
 
 // Pays servis par nos propres serveurs (Valhalla, tuiles, Photon). bbox [sud, ouest, nord, est].

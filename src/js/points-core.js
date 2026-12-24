@@ -34,12 +34,13 @@ export function typeDangerServeur(type) {
 
 // Noms affichés et dits : les mêmes dangers arrivent avec les mots du menu (« Police », « animal »),
 // ceux de la page Radar (POTHOLE, ANIMAL) ou ceux du serveur (pothole, roadwork).
+// Contrôle de police ou radar : « Zone de danger » (choix de Xavier, 24/12/2026) ; le type reste « police ».
 const NOMS_DANGERS = {
-  Police: "Police", "Route Dégradée": "Route dégradée", animal: "Animal sur la route", chien: "Animal sur la route",
-  danger_immediat: "Danger immédiat", radar: "Radar", danger: "Danger",
+  Police: "Zone de danger", "Route Dégradée": "Route dégradée", animal: "Animal sur la route", chien: "Animal sur la route",
+  danger_immediat: "Danger immédiat", danger: "Danger",
   POTHOLE: "Nid-de-poule", GRAVEL: "Gravillons", SLIPPERY: "Route glissante", ROADWORKS: "Travaux", ACCIDENT: "Accident",
-  BLIND_SPOT: "Angle mort camion", POLICE: "Contrôle", ANIMAL: "Animal sur la route", FLOOD: "Inondation",
-  pothole: "Route dégradée", accident: "Accident", police: "Police", roadwork: "Travaux", obstacle: "Obstacle",
+  BLIND_SPOT: "Angle mort camion", POLICE: "Zone de danger", ANIMAL: "Animal sur la route", FLOOD: "Inondation",
+  pothole: "Route dégradée", accident: "Accident", police: "Zone de danger", roadwork: "Travaux", obstacle: "Obstacle",
   weather: "Route glissante ou inondée", other: "Danger",
 };
 

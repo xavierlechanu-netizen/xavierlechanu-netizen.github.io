@@ -10,17 +10,17 @@ const read = (f) => fs.readFileSync(path.join(JS, f), "utf8");
 
 // Modules ESM (navigateur) : on retire imports et "export" pour les évaluer ici
 // dangersAutour : la liste du serveur souverain, null ou undefined s'il ne répond pas
-function loadModule({ store = {}, dangersAutour = async () => null } = {}) {
+function loadModule({ store = {}, dangersAutour = async () => null, policeInterdite = () => false } = {}) {
   const geo = read("geo-math.js").replace(/^export (const|function) /gm, "$1 ");
   const points = read("points-core.js").replace(/^export /gm, "");
   const code = read("hazard-reports.js").replace(/^import .*$/gm, "").replace(/^export (const|function|async function) /gm, "$1 ");
   const secureGetItem = (k) => store[k] ?? null;
   const secureSetItem = (k, v) => { store[k] = v; };
   return new Function(
-    "secureGetItem", "secureSetItem", "registerAction", "dangersAutour",
+    "secureGetItem", "secureSetItem", "registerAction", "dangersAutour", "policeInterdite", "MESSAGE_POLICE_SUISSE",
     `${geo}\n${points}\n${code}\nreturn { HAZARD_SEARCH_RADIUS_M, hazardLabel, hazardColor, hazardPosition, isHazardExpired,
       selectNearbyHazards, hazardInfoContent, toggleHazardMenu, saveHazard, loadHazards };`,
-  )(secureGetItem, secureSetItem, () => {}, dangersAutour);
+  )(secureGetItem, secureSetItem, () => {}, dangersAutour, policeInterdite, "Police non signalée en Suisse");
 }
 
 const LILLE = { lat: 50.6292, lng: 3.0573 };
@@ -48,7 +48,7 @@ describe("Fonctions pures", () => {
     expect(H.hazardLabel("chien")).toBe("Animal sur la route");
     // Un même danger garde son nom, qu'il vienne du menu, de la page Radar ou du serveur
     expect(["ANIMAL", "ROADWORKS", "roadwork", "POLICE", "other"].map(H.hazardLabel))
-      .toEqual(["Animal sur la route", "Travaux", "Travaux", "Contrôle", "Danger"]);
+      .toEqual(["Animal sur la route", "Travaux", "Travaux", "Zone de danger", "Danger"]);
     expect(H.hazardLabel("gravillons")).toBe("gravillons");
     expect(H.hazardLabel(undefined)).toBe("Danger");
     expect(H.hazardColor("Police")).toBe("#00d2ff");
@@ -115,7 +115,7 @@ describe("saveHazard", () => {
     expect(saved[0]).toMatchObject({ type: "Police", lat: LILLE.lat, lon: LILLE.lng, author: "pilote59" });
     expect(saved[0]).not.toHaveProperty("geohash"); // Firebase retiré le 11/12/2026 : plus d'index geohash
     expect(window.publishHazardCloud).toHaveBeenCalledWith(saved[0]);
-    expect(window.alert).toHaveBeenCalledWith("Signalement « Police » envoyé aux autres pilotes. Merci à vous.");
+    expect(window.alert).toHaveBeenCalledWith("Signalement « Zone de danger » envoyé aux autres pilotes. Merci à vous.");
   });
 
   test("serveur muet, sans réseau ou sans session : jamais de remerciement", async () => {
@@ -130,6 +130,16 @@ describe("saveHazard", () => {
     H.saveHazard("animal");
     H.saveHazard("Route Dégradée");
     expect(JSON.parse(store.hazards).map((h) => h.type)).toEqual(["animal", "Route Dégradée"]);
+  });
+
+  test("police en Suisse : rien n'est enregistré ni envoyé, et le pilote sait pourquoi", async () => {
+    const policeInterdite = jest.fn(() => true);
+    H = loadModule({ store, policeInterdite });
+    expect(await H.saveHazard("Police")).toBe(false);
+    expect(policeInterdite).toHaveBeenCalledWith({ type: "Police", lat: LILLE.lat, lng: LILLE.lng });
+    expect(store.hazards).toBeUndefined();
+    expect(window.publishHazardCloud).not.toHaveBeenCalled();
+    expect(window.alert.mock.calls).toEqual([["Police non signalée en Suisse"]]);
   });
 
   test("compte suspendu : rien n'est enregistré", () => {
@@ -210,6 +220,7 @@ describe("loadHazards : affichage sur la carte", () => {
     ]);
     expect(window.hazardMarkers).toHaveLength(2);
     expect(markers[1].opts.content.style.backgroundColor).toBe("rgb(0, 210, 255)");
+    expect(markers[1].opts).toMatchObject({ centered: true, zIndex: -1000 }); // ne cache pas l'image du danger
   });
 
   test("lecture impossible (null) : les marqueurs existants restent affichés", async () => {

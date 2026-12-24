@@ -7,9 +7,9 @@ import { registerAction } from './actionRegistry.js';
         { id: 'GRAVEL',     icon: '⚠️', label: 'Gravillons' },
         { id: 'SLIPPERY',   icon: '🌧️', label: 'Glissant' },
         { id: 'ROADWORKS',  icon: '🚧', label: 'Travaux' },
-        { id: 'ACCIDENT',   icon: '🚨', label: 'Accident' },
+        { id: 'ACCIDENT',   icon: '🚗💥<span style="display:inline-block;transform:rotate(75deg)">🛵</span>', label: 'Accident' },
         { id: 'BLIND_SPOT', icon: '🚛', label: 'Angle mort' },
-        { id: 'POLICE',     icon: '👮', label: 'Contrôle' },
+        { id: 'POLICE',     icon: '🚨', label: 'Zone de danger' },
         { id: 'ANIMAL',     icon: '🦊', label: 'Animal' },
       ];
       const grid = document.getElementById('types-grid');

@@ -258,6 +258,27 @@ describe("Reprise des points de Firebase", () => {
 describe("Branchement dans l'appli", () => {
   const src = (f) => fs.readFileSync(path.join(__dirname, "../src/js", f), "utf8");
 
+  test("police en Suisse : jamais montrée aux pilotes ; les autres dangers et la police en France, si", async () => {
+    const strip = (f) => src(f).replace(/^import .*$/gm, "").replace(/^export \{.*$/gm, "").replace(/^export /gm, "");
+    const berne = { lat: 46.948, lng: 7.447 };
+    const aurec = { lat: 45.37, lng: 4.2 };
+    const hazards = [
+      { hazardId: "ch-police", type: "police", ...berne }, { hazardId: "ch-radar", type: "police", appType: "radar", ...berne },
+      { hazardId: "ch-trou", type: "pothole", ...berne }, { hazardId: "fr-police", type: "police", ...aurec },
+    ];
+    const session = { hasAccount: () => true, client: { request: async () => ({ hazards }) } };
+    // eslint-disable-next-line no-new-func
+    const M = new Function("backendMode", "sovereignSession", "window",
+      `${strip("map-engine.js")}\n${strip("points-core.js")}\n${strip("points.js")}\nreturn { dangersAutour, policeInterdite, dangerPourAppli };`)(() => "SOVEREIGN", session);
+    expect((await M.dangersAutour(46.9, 7.4, 25)).map((h) => h.id)).toEqual(["ch-trou", "fr-police"]);
+    expect(["Police", "POLICE", "radar"].map((type) => M.policeInterdite({ type, ...berne }))).toEqual([true, true, true]);
+    expect(M.policeInterdite({ type: "Police", ...aurec })).toBe(false);
+    // Un radar prend le nom et la sirène de la zone de danger, comme la police
+    expect(M.dangerPourAppli({ hazardId: "r", type: "police", appType: "radar", ...aurec }).type).toBe("police");
+    // Les deux écrans de signalement s'arrêtent avant l'envoi
+    for (const f of ["hazard-reports.js", "radar-danger.js"]) expect(src(f)).toMatch(/if \(policeInterdite\([\s\S]{0,120}alert\(MESSAGE_POLICE_SUISSE\);/);
+  });
+
   test("gestionnaire de points, classement et signalements passent par points.js quand l'interrupteur le dit", () => {
     expect(src("bvc-manager.js")).toMatch(/import \{ pointsSouverains, messagePoints \} from '\.\/points\.js'/);
     expect(src("leaderboard.js")).toMatch(/pointsSouverains\.classement\(\)/);

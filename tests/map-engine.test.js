@@ -11,7 +11,7 @@ function loadEngine() {
   const src = fs.readFileSync(path.resolve(__dirname, "../src/js/map-engine.js"), "utf8")
     .replace(/^export (const|function|async function) /gm, "$1 ");
   const names = ["readLatLng", "distanceMeters", "bearingDeg", "decodePolyline", "isNearPath", "formatDistance",
-    "formatDuration", "prettyRoadName", "maneuverFromTurn", "buildSteps", "computeRoute", "enFrance", "paysServi", "isForbiddenFor50cc", "geocodeAddress",
+    "formatDuration", "prettyRoadName", "maneuverFromTurn", "buildSteps", "computeRoute", "enFrance", "enSuisse", "paysServi", "isForbiddenFor50cc", "geocodeAddress",
     "reverseGeocode", "completeAddress", "SPEED_CAP_MS"];
   // eslint-disable-next-line no-new-func
   return new Function(`${src}\nreturn { ${names.join(", ")} };`)();
@@ -273,6 +273,16 @@ describe("Services IGN (réseau simulé)", () => {
         { type: 1, instruction: "Partez vers l'est.", length: 0.1, begin_shape_index: 0, end_shape_index: 1, street_names: ["Rue Neuve"] },
         { type: 15, instruction: "Tournez à gauche.", length: 0.2, begin_shape_index: 1, end_shape_index: 2 },
       ] }] } };
+
+    test("enSuisse : toute la Suisse, villes de la frontière comprises ; pas les villes françaises voisines", () => {
+      const suisses = { Berne: [46.948, 7.447], Genève: [46.204, 6.143], Meyrin: [46.234, 6.08], Vallorbe: [46.712, 6.378],
+        Boncourt: [47.495, 7.015], Bâle: [47.56, 7.589], Lausanne: [46.52, 6.632], Nyon: [46.383, 6.239], Sion: [46.233, 7.36], Lugano: [46.004, 8.951] };
+      const autres = { Aurec: [45.37, 4.2], Annecy: [45.899, 6.129], Thonon: [46.37, 6.48], Evian: [46.401, 6.59], Chamonix: [45.923, 6.87],
+        Gex: [46.333, 6.058], Pontarlier: [46.906, 6.355], Belfort: [47.638, 6.863], Mulhouse: [47.75, 7.335], Bruxelles: [50.85, 4.35], Luxembourg: [49.61, 6.13] };
+      const dedans = (villes) => Object.keys(villes).filter((v) => E.enSuisse({ lat: villes[v][0], lng: villes[v][1] }));
+      expect(dedans(suisses)).toEqual(Object.keys(suisses));
+      expect(dedans(autres)).toEqual([]);
+    });
 
     test("enFrance : Aurec, Paris, Ajaccio oui ; Bruxelles, Genève, Luxembourg non", () => {
       for (const p of [{ lat: 45.37, lng: 4.2 }, { lat: 48.85, lng: 2.35 }, { lat: 41.92, lng: 8.74 }, { lat: 43.3, lng: 5.37 }, { lat: 48.58, lng: 7.75 }]) expect(E.enFrance(p)).toBe(true);
