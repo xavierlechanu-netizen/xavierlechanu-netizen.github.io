@@ -533,6 +533,8 @@ relevé du 16/12/2026 sur 40 passages, un toutes les 10 h environ (26 h au pire)
    envoie un e-mail quand il manque. UptimeRobot annonce gratuitement un contrôle « Keyword » toutes les 5 minutes
    et ses conditions autorisent l'usage commercial (lues le 16/12/2026 : uptimerobot.com/terms). Vérifiez à la création que l'alerte par e-mail est bien activée.
    Juste après un redémarrage de l'API, une fausse alerte est possible.
+   Un deuxième contrôle du même genre surveille le GPS : le mot `coordinates` à l'adresse
+   `https://api.mon50ccetmoi.com/brouter?lonlats=4.3872,45.4397%7C4.2486,45.4775&profile=mon50cc-securite&alternativeidx=0&format=geojson`
 2. **Sauvegardes** : un service qui attend un appel par jour et alerte quand il ne vient pas. Copiez
    son adresse dans `BACKUP_PING_URL` (`sudo deploy/set-secret.sh BACKUP_PING_URL`), puis lancez
    `sudo deploy/backup.sh` pour faire le premier appel. Sans ce réglage, rien ne change.
@@ -558,7 +560,7 @@ sudo /opt/mon50cc/sovereign-core/deploy/check.sh
 ### Redémarrage du serveur
 
 Les mises à jour de sécurité s'installent seules, mais le serveur ne redémarre pas tout seul.
-Quand `check.sh` l'indique : `sudo reboot`. Docker et les trois services repartent d'eux-mêmes.
+Quand `check.sh` l'indique : `sudo reboot`. Docker et les onze services repartent d'eux-mêmes.
 
 ## Sécurité
 
