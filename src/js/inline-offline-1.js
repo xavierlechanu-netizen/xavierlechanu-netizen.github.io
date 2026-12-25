@@ -36,8 +36,7 @@ let checkInterval;
             }, 1000);
           }
         } catch (error) {
-          // Still offline
-          console.log("Toujours hors ligne...");
+          pingText.textContent = "Pas de réponse, nouvel essai...";
         }
       }
 
@@ -45,6 +44,7 @@ let checkInterval;
         pingText.textContent = "Tentative manuelle...";
         checkConnection();
       }
+      registerAction("manualRetry", manualRetry);
 
       // Auto-check every 3 seconds
       checkInterval = setInterval(checkConnection, 3000);

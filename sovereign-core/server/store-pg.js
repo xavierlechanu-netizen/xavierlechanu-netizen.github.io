@@ -863,6 +863,12 @@ function createPgStore({ connectionString, pool } = {}) {
             return { hazardId: rows[0].hazard_id, type, appType, lat, lng, description, createdAt: rows[0].created_at.toISOString() };
         },
 
+        async isHazardAuthor(hazardId, uid) {
+            if (!UUID_RE.test(String(hazardId))) return false;
+            const { rowCount } = await db.query("SELECT 1 FROM hazards WHERE hazard_id = $1 AND user_uid = $2", [hazardId, uid]);
+            return rowCount === 1;
+        },
+
         async voteHazard({ hazardId, uid, vote }) {
             if (!UUID_RE.test(String(hazardId))) return null;
             const client = await db.connect();
@@ -879,10 +885,13 @@ function createPgStore({ connectionString, pool } = {}) {
                      ON CONFLICT (hazard_id, user_uid) DO UPDATE SET vote = EXCLUDED.vote`,
                     [hazardId, uid, vote]
                 );
+                // Retiré par son auteur : masqué, sauf si les confirmations des autres compensent son vote
                 const { rows: [r] } = await client.query(
-                    `UPDATE hazards SET votes = s.total, active = s.total > $2
+                    `UPDATE hazards h SET votes = s.total,
+                            active = s.total > CASE WHEN EXISTS (SELECT 1 FROM hazard_votes a WHERE a.hazard_id = $1
+                                                                    AND a.user_uid = h.user_uid AND a.vote = -1) THEN -1 ELSE $2::int END
                        FROM (SELECT COALESCE(SUM(vote), 0)::int AS total FROM hazard_votes WHERE hazard_id = $1) s
-                      WHERE hazard_id = $1 RETURNING votes, active`,
+                      WHERE h.hazard_id = $1 RETURNING h.votes, h.active`,
                     [hazardId, HAZARD_HIDE_AT]
                 );
                 await client.query("COMMIT");
@@ -912,7 +921,8 @@ function createPgStore({ connectionString, pool } = {}) {
         },
 
         /** Dangers actifs dans un rayon (mètres) : pré-filtre par rectangle, puis distance exacte (haversine). */
-        async findHazardsNear({ lat, lng, radiusM, limit = 200, sinceMs = 0, confirmedSinceMs = sinceMs, potholeSinceMs = sinceMs }) {
+        async findHazardsNear({ lat, lng, radiusM, limit = 200, sinceMs = 0, confirmedSinceMs = sinceMs, potholeSinceMs = sinceMs,
+            trustedAgeMs = 0 }) {
             const dLat = radiusM / 111320;
             const dLng = radiusM / (111320 * Math.max(Math.cos((lat * Math.PI) / 180), 0.01));
             const { rows } = await db.query(
@@ -924,7 +934,11 @@ function createPgStore({ connectionString, pool } = {}) {
                            )) AS distance_m
                       FROM hazards z
                      -- Défaut de la route signalé au même endroit (~50 m) par un autre pilote : gardé plus longtemps
-                     WHERE active AND (created_at > to_timestamp($7 / 1000.0) OR (type = 'pothole' AND created_at > to_timestamp($9 / 1000.0)) OR (
+                     WHERE active AND (created_at > to_timestamp($7 / 1000.0) OR (
+                           -- Nid-de-poule : gardé si le compte de son auteur était assez ancien, ou si un autre pilote le confirme
+                           type = 'pothole' AND created_at > to_timestamp($9 / 1000.0) AND (
+                               EXISTS (SELECT 1 FROM users a WHERE a.uid = z.user_uid AND a.created_at <= z.created_at - $10 * INTERVAL '1 millisecond')
+                               OR EXISTS (SELECT 1 FROM hazard_votes v WHERE v.hazard_id = z.hazard_id AND v.vote = 1 AND v.user_uid <> z.user_uid))) OR (
                            type IN ('pothole', 'roadwork', 'obstacle') AND created_at > to_timestamp($8 / 1000.0) AND EXISTS (
                                SELECT 1 FROM hazards o WHERE o.active AND o.type = z.type AND o.user_uid <> z.user_uid
                                   AND o.created_at > to_timestamp($8 / 1000.0)
@@ -932,7 +946,7 @@ function createPgStore({ connectionString, pool } = {}) {
                        AND NOT EXISTS (SELECT 1 FROM users b WHERE b.uid = z.user_uid AND b.is_banned)
                        AND lat BETWEEN $1 - $4 AND $1 + $4 AND lng BETWEEN $2 - $5 AND $2 + $5
                  ) h WHERE distance_m <= $3 ORDER BY distance_m LIMIT $6`,
-                [lat, lng, radiusM, dLat, dLng, limit, sinceMs, confirmedSinceMs, potholeSinceMs]
+                [lat, lng, radiusM, dLat, dLng, limit, sinceMs, confirmedSinceMs, potholeSinceMs, trustedAgeMs]
             );
             return rows.map((r) => ({
                 hazardId: r.hazard_id, type: r.type, appType: r.app_type || null, lat: r.lat, lng: r.lng, description: r.description,

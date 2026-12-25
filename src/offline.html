@@ -70,7 +70,7 @@
       .container {
         text-align: center;
         z-index: 2;
-        padding: 40px;
+        padding: 24px;
         background: rgba(10, 15, 25, 0.8);
         border: 1px solid rgba(92, 230, 255, 0.3);
         border-radius: 20px;
@@ -82,9 +82,14 @@
 
       .radar-container {
         position: relative;
-        width: 120px;
-        height: 120px;
-        margin: 0 auto 30px;
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 16px;
+      }
+      @media (max-height: 640px) {
+        .radar-container {
+          display: none;
+        }
       }
 
       .radar {
@@ -193,6 +198,11 @@
         transition: all 0.3s;
         text-transform: uppercase;
         letter-spacing: 1px;
+        text-decoration: none;
+        margin-top: 12px;
+      }
+      .btn-112 {
+        background: #c8102e;
       }
 
       .btn-retry:hover {
@@ -228,20 +238,25 @@
         <div class="radar"></div>
       </div>
 
-      <h1 class="status-title">Liaison Perdue</h1>
+      <h1 class="status-title">Pas d'Internet</h1>
       <p class="status-desc">
-        Vous avez traversé une zone blanche. La télémétrie locale est toujours
-        active tant que la page reste ouverte.<br /><br />
-        En attente du rétablissement du signal satellite...
+        Cette page a besoin d'Internet. Le GPS s'ouvre sans, mais sa carte peut
+        être incomplète.
       </p>
 
       <div class="ping-status" id="ping-badge">
-        <i class="fa-solid fa-satellite-dish"></i>
+        <i class="fa-solid fa-wifi"></i>
         <span id="ping-text">Recherche de réseau...</span>
       </div>
 
+      <a class="btn-retry btn-112" href="tel:112">
+        <i class="fa-solid fa-phone"></i> Appeler le 112
+      </a>
+      <a class="btn-retry" href="/app.html">
+        <i class="fa-solid fa-location-arrow"></i> Ouvrir le GPS
+      </a>
       <button class="btn-retry" data-action="manualRetry()">
-        <i class="fa-solid fa-rotate-right"></i> Forcer la reconnexion
+        <i class="fa-solid fa-rotate-right"></i> Réessayer
       </button>
     </div>
 

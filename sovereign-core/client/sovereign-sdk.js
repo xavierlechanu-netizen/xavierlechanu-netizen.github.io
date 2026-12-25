@@ -10,6 +10,11 @@
  * ============================================================================
  */
 
+/** Délai dépassé : un message clair à la place de celui du navigateur, en anglais. */
+function erreurReseau(e) {
+    throw e?.name === "TimeoutError" ? new Error("Le serveur ne répond pas.") : e;
+}
+
 export class SovereignClient {
     /**
      * @param {{apiBaseUrl?: string, wsBaseUrl?: string}} [config]
@@ -147,10 +152,11 @@ export class SovereignClient {
             method,
             headers: reqHeaders,
             body: body ? JSON.stringify(body) : undefined,
-            signal
-        });
+            // Réseau qui capte sans répondre : sans délai, l'appli attendrait sans fin
+            signal: signal || AbortSignal.timeout(20000)
+        }).catch(erreurReseau);
 
-        const data = await response.json().catch(() => ({}));
+        const data = await response.json().catch((e) => (e?.name === "TimeoutError" ? erreurReseau(e) : {}));
         if (!response.ok) {
             const err = new Error(data.error || `Erreur HTTP ${response.status}`);
             err.status = response.status;
@@ -186,7 +192,8 @@ export class SovereignClient {
     async uploadBlackboxTelemetry(telemetryPayload) {
         return await this.request("/telemetry/upload", {
             method: "POST",
-            body: telemetryPayload
+            body: telemetryPayload,
+            signal: AbortSignal.timeout(120000) // gros envoi, parfois sur un réseau lent
         });
     }
 
@@ -197,8 +204,7 @@ export class SovereignClient {
      */
     async sendSos(alerte) {
         // Réseau mort après une chute : au bout de 15 s, l'appli propose le 112 et le SMS manuel
-        return await this.request("/sos", { method: "POST", body: alerte, headers: this._sosAuth(), signal: AbortSignal.timeout(15000) })
-            .catch((e) => { throw e && e.name === "TimeoutError" ? new Error("Le serveur ne répond pas.") : e; });
+        return await this.request("/sos", { method: "POST", body: alerte, headers: this._sosAuth(), signal: AbortSignal.timeout(15000) });
     }
 
     /** Nouveau jeton SOS (30 jours) à partir du jeton SOS ou de session encore valide. */

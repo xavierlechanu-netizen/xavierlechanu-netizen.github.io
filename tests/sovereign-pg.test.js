@@ -443,6 +443,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
     await call(app, "POST", "/api/v1/hazards", { type: "pothole", lat: 44.1002, lng: 1.1 }, authB);
     expect((await pg.findHazardsNear(old)).map((h) => h.type)).toEqual(["pothole", "pothole"]);
     // Un nid-de-poule ne se rebouche pas en un jour : montré 30 jours, même signalé par un seul pilote
+    await pool.query("UPDATE users SET created_at = NOW() - INTERVAL '60 days' WHERE uid = $1", [a.body.uid]);
     await post({ type: "pothole", lat: 44.3, lng: 1.3 });
     await post({ type: "obstacle", lat: 44.3, lng: 1.3 });
     const seenAfter = async (days) => {
@@ -452,6 +453,23 @@ describe("Serveur souverain sur PostgreSQL", () => {
     expect((await seenAfter(0)).sort()).toEqual(["obstacle", "pothole"]);
     expect(await seenAfter(29)).toEqual(["pothole"]);
     expect(await seenAfter(31)).toEqual([]);
+    // Compte de moins de 7 jours : 24 h, sauf si un autre pilote confirme. L'auteur retire le sien tout de suite.
+    const trou = (await call(app, "POST", "/api/v1/hazards", { type: "pothole", lat: 44.5, lng: 1.5 }, authNeuf)).body.hazardId;
+    await pool.query("UPDATE hazards SET created_at = NOW() - INTERVAL '2 days' WHERE lat = 44.5");
+    const voteTrou = async (v, h) => (await call(app, "POST", `/api/v1/hazards/${trou}/vote`, { vote: v }, h)).body;
+    const vus = async () => (await call(app, "GET", "/api/v1/hazards?lat=44.5&lng=1.5&radiusKm=1", null, auth)).body.hazards.length;
+    await voteTrou("confirm", authNeuf); // se confirmer soi-même ne compte pas
+    expect(await vus()).toBe(0);
+    // Le compte vieillit : le trou ne revient pas, c'est l'âge du compte au signalement qui compte
+    await pool.query("UPDATE users SET created_at = NOW() - INTERVAL '8 days' WHERE uid = $1", [neuf.uid]);
+    expect(await vus()).toBe(0);
+    await pool.query("UPDATE users SET created_at = NOW() WHERE uid = $1", [neuf.uid]);
+    await voteTrou("confirm", authB);
+    expect(await vus()).toBe(1);
+    expect(await voteTrou("resolve", authNeuf)).toEqual({ votes: 0, active: true });
+    await pool.query("DELETE FROM hazard_votes WHERE hazard_id = $1 AND user_uid = $2", [trou, b.uid]);
+    expect(await voteTrou("resolve", authNeuf)).toEqual({ votes: -1, active: false });
+    expect((await call(app, "POST", "/api/v1/hazards/ffffffff-ffff-ffff-ffff-ffffffffffff/vote", { vote: "resolve" }, authNeuf)).status).toBe(403);
     await pg.anonymizeUser(b.uid);
     expect((await pool.query("SELECT count(*)::int AS n FROM hazard_votes WHERE user_uid = $1", [b.uid])).rows[0].n).toBe(0);
   });

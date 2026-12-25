@@ -39,7 +39,7 @@ mon50ccetmoi, c'est l'appli des conducteurs de 50 cc et de voitures sans permis 
 Des itinéraires pensés pour les 50 cc et les VSP : jamais d'autoroute ni de voie rapide, durées calculées pour environ 45 km/h, guidage vocal, carte IGN.
 
 ⚠️ DANGERS SIGNALÉS PAR LES PILOTES
-Nid-de-poule, travaux, obstacle, accident, météo… Signale un danger depuis la carte, confirme ou retire ceux des autres. Ils s'effacent seuls : au bout de 24 heures en général, de 30 jours pour un nid-de-poule.
+Nid-de-poule, travaux, obstacle, accident, météo… Signale un danger depuis la carte, confirme ou retire ceux des autres. Ils s'effacent seuls : au bout de 24 heures en général, de 30 jours au plus pour un nid-de-poule.
 
 🆘 ANGES GARDIENS ET SOS
 Appli ouverte pendant ton trajet, la détection de chute te laisse 15 secondes pour répondre. Sans réponse, l'appli te propose d'appeler le 112 ou d'envoyer ta position par SMS depuis ton téléphone. En panne ? Lance un SOS communautaire : les pilotes à moins de 10 km le voient et peuvent venir t'aider. L'appli ne remplace pas les secours : en cas d'urgence, appelle le 112.

@@ -82,7 +82,8 @@ const SOS_NEW_ACCOUNT_BUDGET_SHARE = 0.1;
 // le cas d'une vraie chute, même quand des comptes en série ont vidé le reste.
 // shortcut: des comptes préparés plus de 7 jours à l'avance y entrent encore, vérifier les numéros si cela arrive.
 const SOS_RESERVE_SHARE = 1 / 3;
-// Compte de plus de 7 jours : réserve SOS ci-dessus, et seul à pouvoir dire qu'un danger a disparu
+// Compte de plus de 7 jours : réserve SOS ci-dessus, seul à pouvoir dire disparu le danger d'un autre,
+// et ses nids-de-poule restent 30 jours sans attendre qu'un autre pilote confirme
 const TRUSTED_ACCOUNT_MS = 7 * 24 * 3600 * 1000;
 // Jeton SOS : n'ouvre QUE l'alerte SOS (jamais une session). Une chute peut arriver des jours après
 // la dernière saisie du mot de passe, alors que le jeton de session ne vit qu'une heure : l'appli
@@ -1100,7 +1101,8 @@ function createSovereignApp(options = {}) {
                 return;
             }
             const hazards = await store.findHazardsNear({ lat, lng, radiusM: radiusKm * 1000, sinceMs: Date.now() - HAZARD_MAX_AGE_MS,
-                confirmedSinceMs: Date.now() - CONFIRMED_HAZARD_MAX_AGE_MS, potholeSinceMs: Date.now() - POTHOLE_MAX_AGE_MS });
+                confirmedSinceMs: Date.now() - CONFIRMED_HAZARD_MAX_AGE_MS, potholeSinceMs: Date.now() - POTHOLE_MAX_AGE_MS,
+                trustedAgeMs: TRUSTED_ACCOUNT_MS });
             res.statusCode = 200;
             res.end(JSON.stringify({ radiusKm, count: hazards.length, hazards }));
             return;
@@ -1127,8 +1129,9 @@ function createSovereignApp(options = {}) {
                 res.end(JSON.stringify({ error: "Vote invalide (confirm ou resolve)." }));
                 return;
             }
-            // Un danger masqué ne se voit plus sur la carte : un compte tout neuf ne doit pas pouvoir l'effacer
-            if (vote === -1 && !(Date.now() - Date.parse(voter.createdAt) >= TRUSTED_ACCOUNT_MS)) {
+            // Un danger masqué ne se voit plus sur la carte : un compte tout neuf ne peut effacer que le sien
+            if (vote === -1 && !(Date.now() - Date.parse(voter.createdAt) >= TRUSTED_ACCOUNT_MS) &&
+                !(await store.isHazardAuthor(voteMatch[1], authUser.uid))) {
                 res.statusCode = 403;
                 res.end(JSON.stringify({ error: "Compte de moins de 7 jours : vous pouvez confirmer un danger, pas le dire disparu." }));
                 return;

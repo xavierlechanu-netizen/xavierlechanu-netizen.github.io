@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mon50cc-cache-v1120234';
+const CACHE_NAME = 'mon50cc-cache-v1120235';
 // Tuiles du Plan IGN gardées le long de l'itinéraire en cours (js/offline-route.js) : à garder entre deux versions
 const TILE_CACHE = 'mon50cc-tuiles';
 const STATIC_ASSETS = [
@@ -70,7 +70,11 @@ self.addEventListener('fetch', event => {
 
   // Stratégie 1 : Network-First pour les pages HTML (Navigation)
   if (event.request.mode === 'navigate' || url.pathname.endsWith('.html')) {
-    event.respondWith(
+    // (ignoreSearch : les raccourcis ouvrent /app.html?action=sos)
+    const pageGardee = () => caches.match(event.request, { ignoreVary: true, ignoreSearch: true });
+    event.respondWith(Promise.race([
+      // Réseau qui capte sans répondre : au bout de 4 s, la page gardée dans le téléphone, s'il y en a une
+      new Promise(ouvrir => setTimeout(() => pageGardee().then(page => page && ouvrir(page)), 4000)),
       fetch(event.request)
         .then(networkResponse => {
           // Si le réseau répond, on met à jour le cache et on retourne la réponse.
@@ -83,16 +87,9 @@ self.addEventListener('fetch', event => {
           }
           return networkResponse;
         })
-        .catch(() => {
-          // Si le réseau échoue (hors ligne), on cherche dans le cache
-          // (ignoreSearch : les raccourcis ouvrent /app.html?action=sos)
-          return caches.match(event.request, { ignoreVary: true, ignoreSearch: true }).then(cachedResponse => {
-            if (cachedResponse) return cachedResponse;
-            // Si pas dans le cache, on affiche la page hors ligne
-            return caches.match('/offline.html');
-          });
-        })
-    );
+        // Si le réseau échoue (hors ligne) : la page gardée, sinon la page hors ligne
+        .catch(() => pageGardee().then(page => page || caches.match('/offline.html')))
+    ]));
     return;
   }
 
