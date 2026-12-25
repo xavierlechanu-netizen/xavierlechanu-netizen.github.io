@@ -80,6 +80,36 @@ if [ -n "$domain" ]; then
     fi
 fi
 
+# --- 3 a. Itinéraires, recherche d'adresse et IA --------------------------------------
+# Une vraie demande par la même porte que l'appli : un conteneur « en marche » ne prouve pas qu'il répond.
+if [ -n "$domain" ]; then
+    while read -r svc chemin; do
+        reponse="$(curl -fsS --max-time 20 "https://$domain$chemin" </dev/null 2>&1)"
+        if grep -qE '"coordinates"|"trip"' <<<"$reponse"; then
+            ok "$svc répond (vraie demande)"
+        else
+            bad "$svc ne répond pas : ${reponse:0:120} → cd $CORE_DIR && sudo docker compose -f $COMPOSE_FILE up -d $svc"
+        fi
+    done <<'EOF'
+brouter /brouter?lonlats=4.3872,45.4397%7C4.2486,45.4775&profile=mon50cc-securite&alternativeidx=0&format=geojson
+valhalla-be /valhalla/be/route?json=%7B%22costing%22:%22motor_scooter%22,%22locations%22:%5B%7B%22lat%22:50.8467,%22lon%22:4.3525%7D,%7B%22lat%22:50.8798,%22lon%22:4.7005%7D%5D%7D
+valhalla-lu /valhalla/lu/route?json=%7B%22costing%22:%22motor_scooter%22,%22locations%22:%5B%7B%22lat%22:49.6117,%22lon%22:6.1319%7D,%7B%22lat%22:49.4958,%22lon%22:5.9806%7D%5D%7D
+valhalla-ch /valhalla/ch/route?json=%7B%22costing%22:%22motor_scooter%22,%22locations%22:%5B%7B%22lat%22:46.948,%22lon%22:7.4474%7D,%7B%22lat%22:46.758,%22lon%22:7.628%7D%5D%7D
+photon-be /photon/be/api?q=Namur&limit=1
+photon-lu /photon/lu/api?q=Esch&limit=1
+photon-ch /photon/ch/api?q=Bern&limit=1
+EOF
+fi
+case "$(TZ=Europe/Paris date +%H)" in
+    01|02|03|04) ok "nexus-ia coupée de 1 h à 5 h, comme chaque nuit (install.sh)" ;;
+    *)  modeles="$(compose exec -T nexus-ia ollama list </dev/null 2>/dev/null)"
+        if grep -q '^mistral' <<<"$modeles"; then
+            ok "nexus-ia en marche, modèle présent"
+        else
+            bad "nexus-ia arrêtée ou sans modèle → cd $CORE_DIR && sudo docker compose -f $COMPOSE_FILE up -d nexus-ia"
+        fi ;;
+esac
+
 # --- 3 bis. Le site ----------------------------------------------------------------
 site_domain="$( [ -r "$ENV_FILE" ] && env_get SITE_DOMAIN || true )"
 site_root="$( [ -r "$ENV_FILE" ] && env_get SITE_ROOT || true )"
@@ -160,6 +190,9 @@ if [ -n "$last" ]; then
 else
     warn "aucune sauvegarde de moins de 26 h (normal le premier jour) → sudo sovereign-core/deploy/backup.sh"
 fi
+if [ -r "$ENV_FILE" ] && [ -z "$(env_get BACKUP_PING_URL)" ]; then
+    warn "personne n'est prévenu si une sauvegarde échoue : BACKUP_PING_URL vide (deploy/README.md, « Surveillance extérieure »)"
+fi
 if [ -f /var/log/mon50cc-backup.log ]; then
     last_backup_status="$(tail -n 50 /var/log/mon50cc-backup.log | grep -E 'Terminé\.|ERREUR' | tail -n 1)"
     if grep -q 'ERREUR' <<<"$last_backup_status"; then
@@ -194,14 +227,25 @@ if [ -n "$api_code_ts" ] && [ -n "$api_image_ts" ]; then
     fi
 fi
 
-# Caddy et Docker non plus : leurs fichiers ont-ils changé depuis la création du conteneur Caddy ?
-conf_ts="$(git -c safe.directory="$repo_dir" -C "$repo_dir" log -1 --format=%ct -- \
-    sovereign-core/deploy/Caddyfile sovereign-core/docker-compose.vps.yml 2>/dev/null || true)"
-caddy_id="$(compose ps -q caddy 2>/dev/null || true)"
-caddy_date="$([ -n "$caddy_id" ] && docker inspect -f '{{.Created}}' "$caddy_id" 2>/dev/null || true)"
-caddy_ts="$( [ -n "$caddy_date" ] && date -d "$caddy_date" +%s 2>/dev/null || true)"
-if [ -n "$conf_ts" ] && [ -n "$caddy_ts" ] && [ "$conf_ts" -gt "$caddy_ts" ]; then
-    warn "Caddy ou Docker pas à jour → cd $CORE_DIR && sudo docker compose -f $COMPOSE_FILE up -d && sudo docker compose -f $COMPOSE_FILE up -d --force-recreate caddy"
+# Caddy et Docker non plus : on compare les réglages en marche à ceux du dépôt, pas les dates
+# (après un « caddy reload », la date du conteneur donnait une fausse alerte, 25/12/2026).
+reglages=0
+hashes="$(compose config --hash '*' 2>/dev/null | tr -d '\r')"
+while read -r svc voulu; do
+    [ -n "$svc" ] || continue
+    marche="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$(compose ps -aq "$svc" </dev/null 2>/dev/null)" 2>/dev/null)"
+    [ "$marche" = "$voulu" ] || { reglages=1; warn "Docker pas à jour : $svc → cd $CORE_DIR && sudo docker compose -f $COMPOSE_FILE up -d"; }
+done <<<"$hashes"
+# « hide » ne porte que le chemin du Caddyfile lu, différent à chaque lecture
+caddy_net() { python3 -c 'import json,re,sys; print(re.sub(r"\"hide\": \[[^]]*\]", "", json.dumps(json.load(sys.stdin), sort_keys=True)))' 2>/dev/null; }
+marche="$(compose exec -T caddy wget -qO- http://127.0.0.1:2019/config/ </dev/null 2>/dev/null | caddy_net)"
+voulu="$(compose exec -T caddy caddy adapt --config /dev/stdin --adapter caddyfile <"$CORE_DIR/deploy/Caddyfile" 2>/dev/null | caddy_net)"
+if [ -z "$marche" ] || [ -z "$voulu" ] || [ -z "$hashes" ]; then
+    warn "réglages de Caddy et Docker : comparaison avec le dépôt impossible"
+elif [ "$marche" != "$voulu" ]; then
+    warn "Caddy pas à jour → cd $CORE_DIR && sudo docker compose -f $COMPOSE_FILE up -d --no-deps --force-recreate caddy"
+elif [ "$reglages" -eq 0 ]; then
+    ok "Caddy et Docker : réglages du dépôt en marche"
 fi
 
 # --- 7. Disque, mises à jour, redémarrage ---------------------------------------
