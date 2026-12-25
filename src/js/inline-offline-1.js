@@ -1,4 +1,4 @@
-import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
+// Sans config.js : il affiche le bandeau cookies, qui cachait le bouton 112
 import { registerAction } from './actionRegistry.js';
 
 let checkInterval;

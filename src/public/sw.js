@@ -1,10 +1,9 @@
-const CACHE_NAME = 'mon50cc-cache-v1120235';
+const CACHE_NAME = 'mon50cc-cache-v1120236';
 // Tuiles du Plan IGN gardées le long de l'itinéraire en cours (js/offline-route.js) : à garder entre deux versions
 const TILE_CACHE = 'mon50cc-tuiles';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
-  '/offline.html',
   '/css/design-system.css',
   // Polices hébergées sur le site (plus de Google Fonts) : disponibles hors ligne
   '/fonts/fonts.css',
@@ -15,14 +14,15 @@ const STATIC_ASSETS = [
   '/store_icon.png'
 ];
 
-// Le GPS et l'écran SOS doivent s'ouvrir sans réseau dès l'installation : la page et tous ses scripts et styles.
+// Le GPS, l'écran SOS et la page hors ligne doivent s'ouvrir sans réseau dès l'installation : chaque page et tous
+// ses scripts et styles.
 // Un seul échec annule l'installation : l'ancienne version, complète, reste en place jusqu'au prochain essai.
-async function cacheApp(cache) {
-  const page = await fetch('/app.html', { cache: 'no-cache' });
-  if (!page.ok) throw new Error('app.html : ' + page.status);
+async function cachePage(cache, url) {
+  const page = await fetch(url, { cache: 'no-cache' });
+  if (!page.ok) throw new Error(url + ' : ' + page.status);
   const html = await page.clone().text();
   await cache.addAll(new Set([...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css)(?:\?[^"]*)?)"/g)].map(m => m[1])));
-  await cache.put('/app.html', page);
+  await cache.put(url, page);
 }
 
 self.addEventListener('install', event => {
@@ -30,7 +30,7 @@ self.addEventListener('install', event => {
     caches.open(CACHE_NAME)
       .then(cache => {
         // Cache initial des ressources critiques
-        return Promise.all([cacheApp(cache), ...STATIC_ASSETS.map(url => cache.add(url).catch(err => {
+        return Promise.all([cachePage(cache, '/app.html'), cachePage(cache, '/offline.html'), ...STATIC_ASSETS.map(url => cache.add(url).catch(err => {
           console.warn('[SW] Failed to cache:', url, err);
         }))]);
       })
