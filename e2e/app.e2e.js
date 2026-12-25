@@ -274,3 +274,25 @@ test("après l'installation d'une version, l'appli et le raccourci SOS s'ouvrent
   expect(await page.evaluate(() => typeof window.executeAngeGardienProtocol)).toBe("function");
   expect(pageErrors).toEqual([]);
 });
+
+test("sans réseau, une page jamais ouverte : la page hors ligne marche, puis la page demandée revient toute seule", async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/index.html");
+  // Page hors ligne jamais ouverte sur ce téléphone : seule l'installation a pu garder son script
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register("/sw.js");
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  await page.goto("/terms.html", { waitUntil: "load" });
+  await expect(page.locator("h1")).toHaveText("Pas d'Internet");
+  // Le bandeau cookies cachait le bouton 112, et calme.css le repeignait en cyan
+  await expect(page.locator("#cookie-consent-banner")).toHaveCount(0);
+  const urgence = page.locator('a[href="tel:112"]');
+  await expect(urgence).toBeVisible();
+  await expect(urgence).toHaveCSS("background-color", "rgb(200, 16, 46)");
+  await page.locator("button", { hasText: "Réessayer" }).click();
+  await expect(page.locator("#ping-text")).toHaveText("Pas de réponse, nouvel essai...");
+  await context.setOffline(false);
+  await expect(page).toHaveTitle("Conditions Générales d'Utilisation - mon50ccetmoi", { timeout: 15_000 });
+});
