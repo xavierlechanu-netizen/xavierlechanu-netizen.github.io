@@ -1,6 +1,7 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
 import { goldOnly } from './gold-gate.js';
+import { stoppedOnly } from './riding-lock.js';
 
 /**
  * dock.js — Générateur data-driven du Smart Dock
@@ -50,6 +51,14 @@ import { goldOnly } from './gold-gate.js';
   // Parrainer reste gratuit : inviter des amis fait venir du monde.
   const FREE_BUTTONS = new Set(['sos', 'sos-hud-btn', 'profile', 'security', 'privacy-settings-btn', 'ghost-mode-btn', 'referral']);
 
+  // Seuls boutons qui s'ouvrent même en roulant (riding-lock.js)
+  const SOS_BUTTONS = new Set(['sos', 'sos-hud-btn']);
+
+  function clickHandler(el, btn) {
+    const action = actionOuBientot(el, btn);
+    return SOS_BUTTONS.has(btn.id) ? action : stoppedOnly(action);
+  }
+
   function actionOuBientot(el, btn) {
     if (!btn.bientot) return FREE_BUTTONS.has(btn.id) ? btn.action : goldOnly(btn.label || btn.text || 'Cette option', btn.action);
     const message = `${btn.label || btn.text} : bientôt disponible`;
@@ -84,7 +93,7 @@ dock.innerHTML = '';
       el.style.color = btn.color;
       if (btn.size) el.style.fontSize = btn.size;
 
-      el.addEventListener('click', actionOuBientot(el, btn));
+      el.addEventListener('click', clickHandler(el, btn));
 
       const iconPrefix = btn.iconPrefix || 'fa-solid';
       // eslint-disable-next-line no-restricted-syntax
@@ -97,7 +106,7 @@ dock.innerHTML = '';
       const el = document.createElement('button');
       el.id = btn.id;
       el.className = 'dock-feature-btn';
-      el.addEventListener('click', actionOuBientot(el, btn));
+      el.addEventListener('click', clickHandler(el, btn));
       
       el.style.borderColor = btn.color;
       el.style.color = btn.color;
