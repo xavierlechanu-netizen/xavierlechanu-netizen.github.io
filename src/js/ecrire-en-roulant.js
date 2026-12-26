@@ -12,9 +12,12 @@ const REPEAT_MS = 4300; // durée du message à l'écran (showToast)
 const NO_KEYBOARD = ["checkbox", "radio", "range", "color", "file"];
 let shownAt = 0;
 
+/** Vrai si le pilote roule : aussi utilisé pour fermer les menus (riding-lock.js). */
+export const isRolling = () => Date.now() - (window.lastMovingFixAt || 0) <= RIDING_MS;
+
 export function refuseWritingWhileRiding() {
   const now = Date.now();
-  if (now - (window.lastMovingFixAt || 0) > RIDING_MS) return false;
+  if (!isRolling()) return false;
   if (now - shownAt > REPEAT_MS) {
     shownAt = now;
     window.showToast(MESSAGE, "error");
