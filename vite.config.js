@@ -12,11 +12,9 @@ htmlFiles.forEach(file => {
 });
 
 // Content-Security-Policy injectée dans chaque page (audit 2026-11, E1).
-// GitHub Pages (mon50ccetmoi.com) n'envoie pas les en-têtes de firebase.json : la balise <meta>
-// est la seule protection CSP sur le domaine principal.
 // Scripts : aucun script écrit dans les pages ni attribut onclick= (étape 3 du plan de dette
 // technique, 7/11/2026) : 'unsafe-inline' est retiré de script-src. Les styles le gardent.
-// frame-ancestors est ignoré en <meta> : il reste dans firebase.json.
+// frame-ancestors est ignoré en <meta> : Caddy l'envoie en en-tête (sovereign-core/deploy/Caddyfile).
 // script-src (16/11/2026) : seulement les sites dont une page charge vraiment un script (Revolut).
 // Google et Firebase retirés le 11/12/2026 (plus aucun appel du site). Retirés avant : unpkg, jsdelivr et cdnjs
 // (ils servent n'importe quel paquet npm ou une vieille version d'AngularJS : une seule balise

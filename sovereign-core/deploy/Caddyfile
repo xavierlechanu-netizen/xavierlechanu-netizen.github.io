@@ -116,6 +116,25 @@
 	}
 }
 
+# En-têtes de sécurité du site, pages d'erreur comprises (handle_errors ne reprend pas ceux du site).
+# Le reste de la politique de contenu (CSP) est dans chaque page (balise <meta>, voir vite.config.js) ;
+# frame-ancestors, ignoré dans une balise, est envoyé ici.
+(entetes_site) {
+	header {
+		# Sans includeSubDomains : d'autres sous-domaines (messagerie Amen.fr…) ne sont peut-être pas en HTTPS.
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Content-Security-Policy "frame-ancestors 'self'"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Cross-Origin-Opener-Policy "same-origin-allow-popups"
+		# Caméra (navigation AR, scanner), capteurs (détection de chute) ; micro interdit partout (22/12/2026) :
+		# autorisés pour le site lui-même, refusés aux contenus d'autres sites intégrés.
+		Permissions-Policy "geolocation=(self), camera=(self), microphone=(), accelerometer=(self), gyroscope=(self), magnetometer=(self)"
+		-Server
+	}
+}
+
 # ---------------------------------------------------------------------------
 # Le site : {$SITE_DOMAIN} (ex. mon50ccetmoi.com), fichiers publiés par deploy/publish-site.sh.
 # Tant que SITE_DOMAIN est vide dans .env, le site n'est servi qu'à l'intérieur du VPS, sur le
@@ -126,20 +145,7 @@
 	root * /srv/site/current
 	encode zstd gzip
 
-	# Mêmes protections que l'hébergement Firebase (firebase.json). La politique de contenu (CSP)
-	# est déjà dans chaque page (balise <meta>, voir vite.config.js).
-	header {
-		# Sans includeSubDomains : d'autres sous-domaines (messagerie Amen.fr…) ne sont peut-être pas en HTTPS.
-		Strict-Transport-Security "max-age=31536000"
-		X-Content-Type-Options "nosniff"
-		X-Frame-Options "SAMEORIGIN"
-		Referrer-Policy "strict-origin-when-cross-origin"
-		Cross-Origin-Opener-Policy "same-origin-allow-popups"
-		# Caméra (navigation AR, scanner), capteurs (détection de chute) ; micro interdit partout (22/12/2026) :
-		# autorisés pour le site lui-même, refusés aux contenus d'autres sites intégrés.
-		Permissions-Policy "geolocation=(self), camera=(self), microphone=(), accelerometer=(self), gyroscope=(self), magnetometer=(self)"
-		-Server
-	}
+	import entetes_site
 
 	# Pages, service worker et manifeste : toujours revalidés, pour que les mises à jour arrivent.
 	# (adresses sans extension comme /app comprises : le filtre voit l'adresse avant try_files)
@@ -151,6 +157,7 @@
 	file_server
 
 	handle_errors {
+		import entetes_site
 		@introuvable expression {err.status_code} == 404
 		handle @introuvable {
 			rewrite * /404.html
