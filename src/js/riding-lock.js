@@ -1,19 +1,16 @@
 /**
  * riding-lock.js — Menus fermés en roulant (26/12/2026) : au-dessus de 10 km/h, toucher un bouton de
- * la barre du bas ou un champ d'adresse demande de s'arrêter au lieu d'ouvrir. Le SOS reste libre
- * (dock.js) ; la carte, le guidage et les signalements de danger ne passent pas par ici.
+ * la barre du bas demande de s'arrêter au lieu d'ouvrir. Le SOS reste libre (dock.js) ; la carte, le
+ * guidage et les signalements de danger ne passent pas par ici. Les champs de texte : ecrire-en-roulant.js.
  * « Dans un endroit sûr », pas « sur le bas-côté » : en ville, l'accotement n'est pas toujours permis (R417-1).
  */
 import { speak, isVoiceBusy } from "./voice-engine.js";
+import { isRolling } from "./ecrire-en-roulant.js";
 
 export const PHRASE_ARRET = "Mouvement détecté. Pour votre sécurité, arrêtez-vous dans un endroit sûr.";
-// Âge maximal du dernier relevé GPS à plus de 10 km/h : après l'arrêt ou sans GPS, tout se rouvre
-const ROULE_MS = 5000;
 const AFFICHAGE_MS = 5000;
 
 let hideTimer = 0;
-
-const isRolling = () => Date.now() - (window.lastMovingFixAt || 0) < ROULE_MS;
 
 function showAlert() {
   const shown = document.getElementById("riding-lock-alert");
@@ -35,9 +32,3 @@ function showAlert() {
 export function stoppedOnly(action) {
   return (...args) => (isRolling() ? showAlert() : action(...args));
 }
-
-document.addEventListener("focusin", (e) => {
-  if (!e.target.matches("#route-search, #route-start") || !isRolling()) return;
-  e.target.blur(); // referme le clavier
-  showAlert();
-});

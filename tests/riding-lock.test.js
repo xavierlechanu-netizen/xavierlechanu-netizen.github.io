@@ -12,15 +12,19 @@ const SOS = ["dock-btn-sos", "sos-hud-btn"];
 const speak = jest.fn();
 let voiceBusy = false;
 const ouverts = []; // boutons dont l'action est vraiment partie
-const lock = new Function("speak", "isVoiceBusy", `${strip(read("js/riding-lock.js"))}
-return { PHRASE_ARRET, stoppedOnly };`)(speak, () => voiceBusy);
+// Avec le vrai ecrire-en-roulant.js : les deux alertes vivent dans la même page
+const sansVoix = (code) => new Function("speak", "isVoiceBusy", "isRolling", code);
+const { isRolling } = sansVoix(`{ ${strip(read("js/ecrire-en-roulant.js"))}
+return { isRolling }; }`)(speak, () => voiceBusy);
+const lock = sansVoix(`${strip(read("js/riding-lock.js"))}
+return { PHRASE_ARRET, stoppedOnly };`)(speak, () => voiceBusy, isRolling);
 
 const alerte = () => document.getElementById("riding-lock-alert");
 const rouler = (ilYA = 0) => { window.lastMovingFixAt = Date.now() - ilYA; };
 
 beforeAll(() => {
   document.body.innerHTML = `<nav id="apple-smart-dock"></nav>
-    <input id="route-search"><input id="route-start"><input id="autre">`;
+    <input id="route-search">`;
   // Chaque action de bouton est remplacée par une note de son passage ; le reste de dock.js est intact
   const source = strip(read("js/dock.js")).replace(/const FREE_BUTTONS/, `
     for (const b of [...DOCK_BUTTONS, ...DOCK_FEATURE_BUTTONS]) b.action = () => ouverts.push(b.id);
@@ -55,14 +59,14 @@ test("en roulant, seuls les deux boutons SOS s'ouvrent", () => {
   expect(ouverts).toEqual(["sos", "sos-hud-btn"]);
 });
 
-test("à l'arrêt, sans GPS ou 5 s après le dernier relevé en mouvement, tout s'ouvre", () => {
+test("à l'arrêt, sans GPS ou plus de 5 s après le dernier relevé en mouvement, tout s'ouvre", () => {
   const profil = document.getElementById("dock-btn-profile");
   profil.click();
-  rouler(5000);
+  rouler(5001);
   profil.click();
   expect(ouverts).toEqual(["profile", "profile"]);
   expect(alerte()).toBeNull();
-  rouler(4999);
+  rouler(5000);
   profil.click();
   expect(ouverts).toHaveLength(2);
 });
@@ -93,22 +97,13 @@ test("la voix ne coupe jamais une consigne du GPS en cours", () => {
   expect(alerte()).not.toBeNull();
 });
 
-test("en roulant, les champs d'adresse se referment ; à l'arrêt, on peut écrire", () => {
-  for (const id of ["route-search", "route-start"]) {
-    const champ = document.getElementById(id);
-    champ.focus();
-    expect(document.activeElement).toBe(champ);
-    champ.blur();
-    rouler();
-    champ.focus();
-    expect(document.activeElement).not.toBe(champ);
-    expect(alerte()).not.toBeNull();
-    window.lastMovingFixAt = undefined;
-    alerte().remove();
-  }
+test("toucher une adresse en roulant : un seul message, celui de l'écriture", () => {
   rouler();
-  document.getElementById("autre").focus();
-  expect(document.activeElement.id).toBe("autre");
+  const champ = document.getElementById("route-search");
+  champ.focus();
+  expect(document.activeElement).not.toBe(champ);
+  expect(window.showToast).toHaveBeenCalledTimes(1);
+  expect(alerte()).toBeNull();
 });
 
 test("la phrase est traduite et les CGU annoncent ce blocage", () => {

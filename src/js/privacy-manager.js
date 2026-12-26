@@ -48,7 +48,7 @@ banner.innerHTML = `
                     <button data-action="window.PrivacyManager.setConsent(false)" style="background:transparent; color:#aaa; border:1px solid #aaa; padding:10px 20px; border-radius:20px; cursor:pointer;"><i class="fa-solid fa-xmark"></i> Je refuse (GPS Local)</button>
                 </div>
                 <div style="margin-top:15px; font-size:0.8rem;">
-                    <a href="#" data-action="window.PrivacyManager.showPrivacyPolicy()" style="color:#00ffcc; text-decoration:underline;">Lire la Politique de Confidentialité</a>
+                    <a href="privacy.html" style="color:#00ffcc; text-decoration:underline;">Lire la Politique de Confidentialité</a>
                 </div>
             </div>
         `;
@@ -157,7 +157,7 @@ modal.innerHTML = `
                 
                 <div style="margin-bottom:20px; border-top:1px solid #333; padding-top:20px;">
                     <h3 style="color:#ff0055; margin-top:0;">Zone de Danger (Droit à l'oubli)</h3>
-                    <p style="font-size:0.8rem; color:#aaa; margin-bottom:15px;">Conformément aux lois internationales de protection des données (RGPD/Europe, CCPA/USA, APPI/PDPA/Asie, POPIA/Convention de Malabo/Afrique), vous pouvez demander la suppression immédiate et définitive de votre compte et de toutes les données associées.</p>
+                    <p style="font-size:0.8rem; color:#aaa; margin-bottom:15px;">Conformément au RGPD, vous pouvez demander la suppression de votre compte et de vos données. Elle est faite 30 jours au plus après votre demande. Certaines données, comme les preuves d'accident de la Boîte Noire, sont gardées plus longtemps : voir la <a href="privacy.html" style="color:#00ffcc; text-decoration:underline;">Politique de Confidentialité</a>.</p>
                     <button data-action="window.PrivacyManager.deleteMyData()" style="width:100%; background:#ff0055; color:white; border:none; padding:12px; border-radius:10px; font-weight:bold; cursor:pointer;"><i class="fa-solid fa-trash-can"></i> Supprimer mon compte</button>
                 </div>
                 
@@ -165,12 +165,6 @@ modal.innerHTML = `
             </div>
         `;
     modal.style.display = "flex";
-  },
-
-  showPrivacyPolicy: function () {
-    alert(
-      "Politique Globale de Confidentialité (RGPD, CCPA, APPI, POPIA) :\n\n- Données collectées : Position GPS, Email (si authentifié).\n- Finalité : Affichage sur la carte sociale communautaire, alerte SOS, calcul itinéraires.\n- Partage tiers : AUCUN. Vos données ne sont pas revendues.\n- Durée de conservation : Les données GPS temps-réel sont éphémères. Les traces Roadbooks et SOS sont conservées jusqu'à leur suppression.\n- Vos droits mondiaux : Accès, Rectification, Effacement (bouton dans les paramètres), Mode Fantôme.",
-    );
   },
 
   // Avant le 17/11/2026, ce bouton n'effaçait que la fiche users/{uid} en annonçant « toutes vos
