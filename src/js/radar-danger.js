@@ -774,16 +774,11 @@ btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Envoi...';
 
     if (pointsSouverains) {
       // Dangers sur le VPS : plus d'écriture dans Firestore
-      const hazardId = await signalerAuServeur({ type: selectedDangerType, lat: currentPosition.lat, lng: currentPosition.lng });
-      if (!hazardId) {
+      if (!(await signalerAuServeur({ type: selectedDangerType, lat: currentPosition.lat, lng: currentPosition.lng }))) {
         throw new Error('serveur');
       }
       localStorage.setItem('last_signal_ts', Date.now().toString());
-      // Points refusés (plafond du jour) ou réseau coupé : le danger, lui, est bien signalé
-      const gain = await pointsSouverains
-        .mouvement({ action: 'AWARD', reason: 'RADAR_HAZARD_REPORTED', amount: 25, metadata: { hazardId } })
-        .catch(() => null);
-      showToast(`✅ Danger signalé !${gain ? ` +${gain.delta} points mon50cc.` : ''} Merci de protéger la communauté.`);
+      showToast('✅ Danger signalé ! Merci de protéger la communauté.');
       closePanelSignal();
       return;
     }
