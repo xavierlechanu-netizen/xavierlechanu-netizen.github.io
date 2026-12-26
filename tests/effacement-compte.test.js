@@ -178,6 +178,20 @@ describe("Textes montrés au pilote", () => {
     expect(E.EFFACEMENT_TEXTES.erreur("délai dépassé")).toMatch(/Rien n'a été effacé/);
     expect(E.EFFACEMENT_TEXTES.erreur("délai dépassé")).toContain("délai dépassé");
   });
+
+  // Avant le 26/12/2026 : « Seules les preuves d'accident (…) restent gardées 5 ans », sans les factures ni le carnet
+  test("après l'effacement : tout ce qui reste gardé est dit, avec les durées de la politique de confidentialité", () => {
+    const politique = fs.readFileSync(path.join(__dirname, "../src/privacy.html"), "utf8");
+    expect(politique).toMatch(/Preuves d'accident de la Boîte Noire :<\/strong>.*<strong>5 ans<\/strong>/);
+    expect(politique).toMatch(/intervention notée par un garage partenaire.*<strong>5 ans<\/strong>/);
+    expect(politique).toMatch(/Factures et données de paiement :<\/strong> 10 ans/);
+
+    const { efface } = E.EFFACEMENT_TEXTES;
+    expect(efface).not.toMatch(/seules/i);
+    expect(efface).toMatch(/preuves d'accident.*interventions notées par un garage.*5 ans/);
+    expect(efface).toMatch(/factures et données de paiement \(10 ans\)/);
+    expect(efface).toMatch(/politique de confidentialité/);
+  });
 });
 
 describe("Branchement dans l'appli", () => {

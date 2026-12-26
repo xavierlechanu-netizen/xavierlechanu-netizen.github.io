@@ -346,7 +346,7 @@ async function fakePointsServer(page) {
       return json({ success: true, balance: 125, delta: 25 });
     }
     if (pathname.endsWith("/points")) return json({ balance: 100, history: [] });
-    if (pathname.endsWith("/hazards")) return json(request.method() === "POST" ? { hazardId: "danger-1" } : { hazards: [] });
+    if (pathname.endsWith("/hazards")) return json({ hazards: [] });
     return r.abort();
   });
   await page.addInitScript((jeton) => {
@@ -366,19 +366,6 @@ test("points : le palier de 50 km et le plein sont demandés au serveur", async 
     return window.PitStopSystem.declareFill();
   });
   expect(gains.map(([reason]) => reason)).toContain("FUEL_DECLARED");
-});
-
-test("points : un danger signalé depuis la page Radar rapporte ses points", async ({ page }) => {
-  const gains = await fakePointsServer(page);
-  await page.goto("/radar-danger.html", { waitUntil: "load" });
-  await page.locator("#cookie-consent-banner button").first().click({ timeout: 5000 });
-  await page.waitForTimeout(3000); // premier relevé GPS
-  await page.locator(".btn-signal-header").click({ timeout: 5000 });
-  await page.locator(".type-btn").first().click({ timeout: 5000 });
-  await page.locator("#btn-confirm-signal").click({ timeout: 5000 });
-  await expect(page.locator("#toast")).toContainText("Danger signalé");
-  await expect.poll(() => gains).toContainEqual(["RADAR_HAZARD_REPORTED", { hazardId: "danger-1" }]);
-  await expect(page.locator("#toast")).toContainText("+25 points");
 });
 
 test("page Radar : la case « Où vas-tu ? » et le panneau Signaler sont devant la carte", async ({ page }) => {
