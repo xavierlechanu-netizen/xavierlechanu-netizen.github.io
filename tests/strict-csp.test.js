@@ -91,4 +91,14 @@ describe("CSP stricte : aucun script écrit dans les pages", () => {
     }
     expect(found).toEqual([]);
   });
+
+  // La balise <meta> ignore frame-ancestors : c'est au serveur de l'envoyer. Les en-têtes du site ne
+  // suivent pas dans handle_errors (404 sans aucune protection, constaté en ligne le 26/12/2026).
+  test("Caddy envoie frame-ancestors sur le site, pages d'erreur comprises", () => {
+    const conf = fs.readFileSync(path.join(ROOT, "sovereign-core/deploy/Caddyfile"), "utf8");
+    expect(conf).toMatch(/^\(entetes_site\) \{\s*header \{[^}]*^\s*Content-Security-Policy "frame-ancestors 'self'"$/m);
+    const [pages, erreurs] = conf.slice(conf.indexOf("{$SITE_DOMAIN::8081} {")).split("handle_errors {");
+    expect(pages).toMatch(/^\s*import entetes_site$/m);
+    expect(erreurs).toMatch(/^\s*import entetes_site$/m);
+  });
 });
