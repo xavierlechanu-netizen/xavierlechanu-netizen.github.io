@@ -243,7 +243,7 @@ voulu="$(compose exec -T caddy caddy adapt --config /dev/stdin --adapter caddyfi
 if [ -z "$marche" ] || [ -z "$voulu" ] || [ -z "$hashes" ]; then
     warn "réglages de Caddy et Docker : comparaison avec le dépôt impossible"
 elif [ "$marche" != "$voulu" ]; then
-    warn "Caddy pas à jour → cd $CORE_DIR && sudo docker compose -f $COMPOSE_FILE up -d --no-deps --force-recreate caddy"
+    warn "Caddy pas à jour → cd $CORE_DIR && sudo docker compose -f $COMPOSE_FILE exec -T caddy caddy reload --config /dev/stdin --adapter caddyfile < deploy/Caddyfile"
 elif [ "$reglages" -eq 0 ]; then
     ok "Caddy et Docker : réglages du dépôt en marche"
 fi

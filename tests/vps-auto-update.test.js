@@ -74,9 +74,11 @@ describeIf("Mise à jour automatique du site (auto-update.sh)", () => {
     expect(r.stdout).toMatch(/code de l'API a changé/);
   });
 
-  test("Caddyfile changé : dit de recréer Caddy", () => {
+  test("Caddyfile changé : dit de recharger Caddy sans l'arrêter (SOS)", () => {
     commit(origin, "sovereign-core/deploy/Caddyfile", "x", "caddy");
-    expect(run().stdout).toMatch(/--force-recreate caddy/);
+    const { stdout } = run();
+    expect(stdout).toMatch(/caddy reload --config \/dev\/stdin --adapter caddyfile < deploy\/Caddyfile/);
+    expect(stdout).not.toMatch(/force-recreate/);
   });
 
   test("docker-compose.vps.yml changé : dit de l'appliquer", () => {

@@ -67,7 +67,8 @@ esac`,
   });
 
   test("réglage du dépôt pas encore en marche : signalé, avec le nom du service", () => {
-    expect(bilan({ CADDY_VOULU: "autre" })).toMatch(/⚠️ .*Caddy pas à jour/);
+    // rechargé sans arrêt : recréer le conteneur couperait le SOS
+    expect(bilan({ CADDY_VOULU: "autre" })).toMatch(/⚠️ .*Caddy pas à jour.*caddy reload --config \/dev\/stdin --adapter caddyfile < deploy\/Caddyfile/);
     expect(bilan({ HASH_BROUTER: "vieux" })).toMatch(/⚠️ .*Docker pas à jour : brouter/);
   });
 });
