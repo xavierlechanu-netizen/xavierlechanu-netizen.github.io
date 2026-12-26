@@ -8,17 +8,17 @@ comme « bientôt » (pas en vente), pas de « certifié ». Toute information p
 l'avertissement « pas un organisme de l'État ». Pas de vidéo : les deux anciennes montraient des fonctions et des
 chiffres faux (retirées le 30/11/2026).
 
-Notes de la version 118.00.00 :
+Notes de la version 120.00.00 :
 
 ```text
 <fr-FR>
-Nouveau logo. Page des sources officielles. Application indépendante, qui ne représente aucun organisme public.
+L'appli ne demande plus l'accès au micro : elle ne s'en sert pas.
 </fr-FR>
 <en-US>
-New logo. Official sources page. Independent app, not affiliated with any public body.
+The app no longer asks for microphone access: it does not use it.
 </en-US>
 <zh-CN>
-全新图标。新增官方来源页面。独立应用，与任何公共机构无隶属关系。
+应用不再请求麦克风权限：本应用不使用麦克风。
 </zh-CN>
 ```
 
