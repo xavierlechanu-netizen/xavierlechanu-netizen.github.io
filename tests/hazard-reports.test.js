@@ -10,17 +10,17 @@ const read = (f) => fs.readFileSync(path.join(JS, f), "utf8");
 
 // Modules ESM (navigateur) : on retire imports et "export" pour les évaluer ici
 // dangersAutour : la liste du serveur souverain, null ou undefined s'il ne répond pas
-function loadModule({ store = {}, dangersAutour = async () => null, policeInterdite = () => false } = {}) {
+function loadModule({ store = {}, dangersAutour = async () => null, policeInterdite = () => false, choisirEndroit = async (p) => p } = {}) {
   const geo = read("geo-math.js").replace(/^export (const|function) /gm, "$1 ");
   const points = read("points-core.js").replace(/^export /gm, "");
   const code = read("hazard-reports.js").replace(/^import .*$/gm, "").replace(/^export (const|function|async function) /gm, "$1 ");
   const secureGetItem = (k) => store[k] ?? null;
   const secureSetItem = (k, v) => { store[k] = v; };
   return new Function(
-    "secureGetItem", "secureSetItem", "registerAction", "dangersAutour", "policeInterdite", "MESSAGE_POLICE_SUISSE",
+    "secureGetItem", "secureSetItem", "registerAction", "dangersAutour", "policeInterdite", "MESSAGE_POLICE_SUISSE", "choisirEndroit",
     `${geo}\n${points}\n${code}\nreturn { HAZARD_SEARCH_RADIUS_M, hazardLabel, hazardColor, hazardPosition, isHazardExpired,
       selectNearbyHazards, hazardInfoContent, toggleHazardMenu, saveHazard, loadHazards };`,
-  )(secureGetItem, secureSetItem, () => {}, dangersAutour, policeInterdite, "Police non signalée en Suisse");
+  )(secureGetItem, secureSetItem, () => {}, dangersAutour, policeInterdite, "Police non signalée en Suisse", choisirEndroit);
 }
 
 const LILLE = { lat: 50.6292, lng: 3.0573 };
@@ -125,11 +125,31 @@ describe("saveHazard", () => {
     expect(window.alert.mock.calls[0][0]).toMatch(/NON envoyé/);
   });
 
-  test("ajoute aux signalements déjà enregistrés, même si le stockage est abîmé", () => {
+  test("ajoute aux signalements déjà enregistrés, même si le stockage est abîmé", async () => {
     store.hazards = "{pas du json";
-    H.saveHazard("animal");
-    H.saveHazard("Route Dégradée");
+    await H.saveHazard("animal");
+    await H.saveHazard("Route Dégradée");
     expect(JSON.parse(store.hazards).map((h) => h.type)).toEqual(["animal", "Route Dégradée"]);
+  });
+
+  test("à l'arrêt : le danger est enregistré et envoyé à l'endroit de la croix, pas à celui du téléphone", async () => {
+    const trou = { lat: north(-150), lng: LILLE.lng };
+    const choisirEndroit = jest.fn(async () => trou);
+    const policeInterdite = jest.fn(() => false);
+    H = loadModule({ store, choisirEndroit, policeInterdite });
+    expect(await H.saveHazard("Route Dégradée")).toBe(true);
+    expect(choisirEndroit).toHaveBeenCalledWith(window.currentPosition);
+    expect(policeInterdite).toHaveBeenCalledWith({ type: "Route Dégradée", ...trou }); // la Suisse se juge à l'endroit choisi
+    expect(JSON.parse(store.hazards)[0]).toMatchObject({ lat: trou.lat, lon: trou.lng });
+    expect(window.publishHazardCloud.mock.calls[0][0]).toMatchObject({ lat: trou.lat, lon: trou.lng });
+  });
+
+  test("croix annulée : rien n'est enregistré, envoyé ni annoncé", async () => {
+    H = loadModule({ store, choisirEndroit: async () => null });
+    expect(await H.saveHazard("Route Dégradée")).toBe(false);
+    expect(store.hazards).toBeUndefined();
+    expect(window.publishHazardCloud).not.toHaveBeenCalled();
+    expect(window.alert).not.toHaveBeenCalled();
   });
 
   test("police en Suisse : rien n'est enregistré ni envoyé, et le pilote sait pourquoi", async () => {

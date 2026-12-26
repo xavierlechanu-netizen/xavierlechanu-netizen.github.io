@@ -27,8 +27,9 @@ export const EFFACEMENT_TEXTES = {
     "Notre serveur a effacé tout de suite votre email, votre pseudo, votre mot de passe et vos points. " +
     "Ce qui était encore sur l'ancienne plateforme (Firebase : profil, signalements…) sera effacé par nos " +
     "soins sous 30 jours au plus. Vous n'avez rien d'autre à faire.\n\n" +
-    "Seules les preuves d'accident déjà scellées par la Boîte Noire restent gardées 5 ans, sans plus rien " +
-    "qui mène à vous.",
+    "S'il y en a, sont gardées plus longtemps : les preuves d'accident scellées par la Boîte Noire et les " +
+    "interventions notées par un garage dans votre carnet (5 ans, rattachées à un identifiant qui ne mène plus " +
+    "à vous), et les factures et données de paiement (10 ans). Le détail est dans la politique de confidentialité.",
   motDePasse: "Mot de passe incorrect. Rien n'a été effacé.",
   sansSession:
     "Pour supprimer votre compte tout de suite, reconnectez-vous avec votre email et votre mot de passe, " +
