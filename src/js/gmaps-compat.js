@@ -773,17 +773,17 @@ class Autocomplete {
     document.body.appendChild(this._box);
     input.setAttribute("autocomplete", "off");
 
-    let timer = null;
-    let seq = 0;
+    this._timer = null;
+    this._seq = 0;
     input.addEventListener("input", () => {
-      clearTimeout(timer);
+      clearTimeout(this._timer);
       const text = input.value;
       if (text.trim().length < 3) { this._hide(); return; }
-      timer = setTimeout(async () => {
-        const mine = ++seq;
+      this._timer = setTimeout(async () => {
+        const mine = ++this._seq;
         try {
           const items = await completeAddress(text, { near: window.currentPosition, photonUrl: photonUrl() });
-          if (mine === seq) this._show(items);
+          if (mine === this._seq) this._show(items);
         } catch (e) {
           console.warn("[Carte] Suggestions IGN indisponibles :", e.message);
         }
@@ -809,7 +809,7 @@ class Autocomplete {
     this._items = items;
     this._active = -1;
     while (this._box.firstChild) this._box.removeChild(this._box.firstChild);
-    if (!items.length) { this._hide(); return; }
+    if (!items.length) { this._box.style.display = "none"; return; } // pas _hide() : la lettre suivante est peut-être déjà cherchée
     items.forEach((it, i) => {
       const row = document.createElement("div");
       row.textContent = it.label;
@@ -831,7 +831,12 @@ class Autocomplete {
     this._active = (i + rows.length) % rows.length;
     rows.forEach((r, k) => r.classList.toggle("active", k === this._active));
   }
-  _hide() { this._box.style.display = "none"; }
+  /** Ferme la liste et oublie la recherche en cours : sa réponse la rouvrait par-dessus « Démarrer le guidage ». */
+  _hide() {
+    clearTimeout(this._timer);
+    this._seq++;
+    this._box.style.display = "none";
+  }
   _choose(it) {
     this._hide();
     this._input.value = it.label;

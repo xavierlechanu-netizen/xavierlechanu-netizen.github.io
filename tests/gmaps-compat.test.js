@@ -224,6 +224,64 @@ describe("google.maps souverain (Leaflet + IGN)", () => {
     expect(res.results).toEqual([]);
   });
 
+  describe("Autocomplete : réponse arrivée après coup (réseau lent)", () => {
+    let input;
+    let reponses; // une fonction par recherche partie : elle fait arriver sa réponse
+    const visible = () => document.querySelector(".gmc-suggest").style.display !== "none";
+    const taper = (texte) => { input.value = texte; input.dispatchEvent(new Event("input")); };
+    const lieux = (...noms) => ({ ok: true, json: async () => ({ results: noms.map((fulltext) => ({ fulltext, x: 3.17, y: 50.69 })) }) });
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      reponses = [];
+      global.fetch = jest.fn((url) => (String(url).includes("/geocodage/completion")
+        ? new Promise((resolve) => { reponses.push((...noms) => resolve(lieux(...noms))); })
+        : Promise.resolve({ ok: true, json: async () => ({ results: [], features: [] }) })));
+      input = document.createElement("input");
+      document.body.appendChild(input);
+      new gm.places.Autocomplete(input);
+      input.focus();
+    });
+    afterEach(() => jest.useRealTimers());
+
+    test("champ toujours ouvert : la liste s'affiche", async () => {
+      taper("Roubaix");
+      await jest.advanceTimersByTimeAsync(300);
+      reponses[0]("Roubaix, 59100");
+      await jest.advanceTimersByTimeAsync(10);
+      expect(visible()).toBe(true);
+    });
+
+    test.each([
+      ["champ quitté", () => input.blur()],
+      ["touche Entrée", () => input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }))],
+    ])("%s : la liste ne se rouvre pas sur « Démarrer le guidage »", async (_nom, partir) => {
+      taper("Roubaix");
+      await jest.advanceTimersByTimeAsync(300);
+      partir();
+      await jest.advanceTimersByTimeAsync(300);
+      reponses[0]("Roubaix, 59100");
+      await jest.advanceTimersByTimeAsync(10);
+      expect(visible()).toBe(false);
+    });
+
+    test("Entrée juste après la dernière lettre : la recherche ne part même pas", async () => {
+      taper("Roubaix");
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+      await jest.advanceTimersByTimeAsync(300);
+      expect(reponses).toHaveLength(0);
+    });
+
+    test("une réponse vide n'annule pas la recherche de la lettre suivante", async () => {
+      taper("Rouba");
+      await jest.advanceTimersByTimeAsync(300);
+      taper("Roubaix");
+      reponses[0]();
+      await jest.advanceTimersByTimeAsync(300);
+      expect(reponses).toHaveLength(2);
+    });
+  });
+
   test("importLibrary renvoie les classes attendues par app-core.js", async () => {
     const { Map } = await gm.importLibrary("maps");
     const { AdvancedMarkerElement, PinElement } = await gm.importLibrary("marker");
