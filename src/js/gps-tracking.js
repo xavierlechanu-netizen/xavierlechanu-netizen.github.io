@@ -74,7 +74,7 @@ modal.innerHTML = `
 
             <p style="font-size:0.9rem; line-height:1.4; color:#aaa; margin-bottom:24px; text-align:center;">
                 Ces données sont utilisées uniquement pour assurer votre sécurité et vous guider. Elles ne sont jamais vendues à des tiers.<br><br>
-                <a href="privacy.html" target="_blank" rel="noopener" style="color:#ffb703; text-decoration:underline; font-weight:bold;">
+                <a href="privacy.html" style="color:#ffb703; text-decoration:underline; font-weight:bold;">
                     Consulter notre Politique de Confidentialité
                 </a>
             </p>

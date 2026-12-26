@@ -59,6 +59,9 @@ describe("gps-tracking", () => {
     expect(geo.watchPosition).not.toHaveBeenCalled();
     expect(onWakeLock).not.toHaveBeenCalled();
     expect(document.getElementById("location-disclosure-modal")).not.toBeNull();
+    // Même fenêtre : un nouvel onglet laisse une seconde copie de l'appli ouverte au retour (26/12/2026)
+    const lien = document.querySelector('#location-disclosure-modal a[href="privacy.html"]');
+    expect(lien.hasAttribute("target")).toBe(false);
   });
 
   test("avec accord : GPS haute précision, écran maintenu allumé, positions transmises", async () => {
