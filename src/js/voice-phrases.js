@@ -65,6 +65,7 @@ export const PHRASES = {
   "Alerte annulée.": { en: "Alert cancelled.", es: "Alerta cancelada." },
   "Alerte de détresse envoyée à la communauté.": { en: "Distress alert sent to the community.", es: "Alerta de socorro enviada a la comunidad." },
   "Vous avez gagné 12 points mon50cc pour ce trajet.": { en: "You earned 12 mon50cc points for this trip.", es: "Ha ganado 12 puntos mon50cc por este trayecto." },
+  "Mouvement détecté. Pour votre sécurité, arrêtez-vous dans un endroit sûr.": { en: "Movement detected. For your safety, stop in a safe place.", es: "Movimiento detectado. Por su seguridad, deténgase en un lugar seguro." },
   "Vous roulez depuis 45 minutes. Attention à la fatigue, envisagez une pause bientôt.": { en: "You have been riding for 45 minutes. Watch out for fatigue and consider a break soon.", es: "Lleva 45 minutos conduciendo. Cuidado con el cansancio, piense en hacer una pausa pronto." },
 
   // --- Dangers et météo ---
