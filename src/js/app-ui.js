@@ -3,6 +3,7 @@ import { registerAction } from './actionRegistry.js';
 import { vibrate } from './voice-engine.js';
 import { FALL_CONFIRM_MS, fallConfirmed, getSosPosition, invalidContacts, isFallImpact, impactG, impactVerdict, AVIS_BELGIQUE, hasBelgianContact, partialSend, sendSosAuto, smsHref, sosText } from './sos-alert.js';
 import { isSovereignSosReady } from './sovereign.js';
+import './ecrire-en-roulant.js';
 
 window.showToast = function(message, type = 'success') {
   let container = document.getElementById('toast-container');

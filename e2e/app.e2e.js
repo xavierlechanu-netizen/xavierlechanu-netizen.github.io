@@ -6,7 +6,7 @@ const LILLE = { latitude: 50.6292, longitude: 3.0573 };
 
 test.use({ geolocation: LILLE, permissions: ["geolocation"] });
 
-async function openApp(page) {
+async function openApp(page, url = "/app.html") {
   const pageErrors = [];
   page.on("pageerror", (err) => pageErrors.push(String(err.message || err).slice(0, 300)));
   // Toute fenêtre de confirmation est refusée : aucun SOS, achat ou partage n'est réellement lancé
@@ -14,7 +14,7 @@ async function openApp(page) {
   await page.addInitScript(() => {
     localStorage.setItem("location_consent_accepted", "true");
   });
-  await page.goto("/app.html", { waitUntil: "load" });
+  await page.goto(url, { waitUntil: "load" });
   await page.waitForTimeout(4000);
   return pageErrors;
 }
@@ -295,4 +295,118 @@ test("sans réseau, une page jamais ouverte : la page hors ligne marche, puis la
   await expect(page.locator("#ping-text")).toHaveText("Pas de réponse, nouvel essai...");
   await context.setOffline(false);
   await expect(page).toHaveTitle("Conditions Générales d'Utilisation - mon50ccetmoi", { timeout: 15_000 });
+});
+
+for (const [url, champ] of [["/app.html", "#route-search"], ["/radar-danger.html", "#nav-destination-input"]]) test(`en roulant, on ne peut pas écrire ; à l'arrêt, si (${url})`, async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  // Le GPS simulé de Playwright ne donne pas de vitesse : on l'ajoute à chaque relevé
+  await page.addInitScript(({ latitude, longitude }) => {
+    localStorage.setItem("liteMode", "false"); // sinon « Mode Éco ? » couvre l'écran sur une petite machine (GitHub)
+    window.testSpeed = 30 / 3.6; // 30 km/h
+    const fix = () => ({ coords: { latitude, longitude, accuracy: 5, speed: window.testSpeed, heading: 0, altitude: null }, timestamp: Date.now() });
+    navigator.geolocation.getCurrentPosition = (ok) => setTimeout(() => ok(fix()), 50);
+    navigator.geolocation.watchPosition = (ok) => setInterval(() => ok(fix()), 1000);
+    navigator.geolocation.clearWatch = (id) => clearInterval(id);
+  }, LILLE);
+  const pageErrors = await openApp(page, url);
+  await page.locator("#cookie-consent-banner button").first().click({ timeout: 5000 });
+  const search = page.locator(champ);
+  const alert = page.getByText("arrêtez-vous dans un endroit sûr avant d'écrire");
+
+  await page.waitForFunction(() => window.lastMovingFixAt, null, { timeout: 20_000 });
+  await search.click({ timeout: 10_000 });
+  await expect(alert).toBeInViewport({ ratio: 1 }); // en entier, même sur un téléphone de 375 px
+  await expect(search).not.toBeFocused();
+  await page.screenshot({ path: test.info().outputPath("alerte.png") });
+
+  await page.evaluate(() => { window.testSpeed = 0; });
+  await page.waitForTimeout(6500);
+  await search.click({ timeout: 10_000 });
+  await expect(search).toBeFocused();
+  await expect(alert).not.toBeInViewport();
+  expect(pageErrors).toEqual([]);
+});
+
+// Serveur simulé pour un pilote connecté : aucun point réel ne bouge, aucun danger n'est vraiment signalé.
+// Renvoie la liste des gains demandés : [motif, preuve].
+async function fakePointsServer(page) {
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const now = Math.floor(Date.now() / 1000);
+  const token = `${b64({ alg: "ES256" })}.${b64({ uid: "e2e", iat: now, exp: now + 86400 })}.x`;
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  const gains = [];
+  await page.route("https://api.mon50ccetmoi.com/**", (r) => {
+    const request = r.request();
+    const { pathname } = new URL(request.url());
+    const json = (body) => r.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify(body) });
+    if (request.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+    if (pathname.endsWith("/points/transact")) {
+      const { reason, metadata } = request.postDataJSON();
+      gains.push([reason, metadata]);
+      return json({ success: true, balance: 125, delta: 25 });
+    }
+    if (pathname.endsWith("/points")) return json({ balance: 100, history: [] });
+    if (pathname.endsWith("/hazards")) return json({ hazards: [] });
+    return r.abort();
+  });
+  await page.addInitScript((jeton) => {
+    localStorage.setItem("sovereign_session", JSON.stringify({ token: jeton, refreshToken: jeton, user: { uid: "e2e", username: "e2e" } }));
+    localStorage.setItem("session", JSON.stringify({ uid: "e2e", sovereignUid: "e2e", username: "e2e", totalDistance: 60 }));
+  }, token);
+  return gains;
+}
+
+test("points : le palier de 50 km et le plein sont demandés au serveur", async ({ page }) => {
+  const gains = await fakePointsServer(page);
+  await openApp(page);
+  await expect.poll(() => gains, { timeout: 15_000 }).toContainEqual(["SAFE_RIDER_MILESTONE", { milestoneKm: 50 }]);
+  await page.evaluate(() => {
+    window.PitStopSystem.showModal();
+    document.getElementById("pitstop-range").value = "100";
+    return window.PitStopSystem.declareFill();
+  });
+  expect(gains.map(([reason]) => reason)).toContain("FUEL_DECLARED");
+});
+
+test("page Radar : la case « Où vas-tu ? » et le panneau Signaler sont devant la carte", async ({ page }) => {
+  await page.addInitScript(() => delete Navigator.prototype.vibrate); // comme un iPhone
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/radar-danger.html", { waitUntil: "load" });
+  await page.locator("#cookie-consent-banner button").first().click({ timeout: 5000 });
+  await expect(page.locator("#radar-map .leaflet-tile").first()).toBeAttached();
+  // Les tuiles laissent passer le doigt : sans ce style, une case cachée dessous semblerait devant
+  await page.addStyleTag({ content: "#radar-map * { pointer-events: auto !important }" });
+  const devant = (id) => expect.poll(() => page.evaluate((id) => {
+    const el = document.getElementById(id);
+    const { left, top, width, height } = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+  }, id)).toBe(true);
+  await devant("nav-destination-input");
+  await page.locator(".btn-signal-header").click({ timeout: 5000 });
+  await devant("btn-confirm-signal");
+  await expect(page.locator('[data-nav-mode]')).toHaveCount(2); // pas de « Tactile Pur » sans vibreur
+});
+
+test("points : un trajet coupé en route puis repris rapporte ses points à l'arrivée", async ({ page, context }) => {
+  const gains = await fakePointsServer(page);
+  const path = [[4.8357, 45.764], [4.8357, 45.768], [4.8417, 45.768]];
+  await page.route("https://data.geopf.fr/navigation/itineraire**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+    distance: 880, duration: 80, geometry: { coordinates: path },
+    portions: [{ steps: [
+      { attributes: { nom_1_droite: "RUE A" }, geometry: { coordinates: path.slice(0, 2) }, distance: 445, duration: 40 },
+      { attributes: { nom_1_droite: "RUE B" }, geometry: { coordinates: path.slice(1) }, distance: 435, duration: 40 },
+    ] }],
+  }) }));
+  await context.setGeolocation({ latitude: 45.764, longitude: 4.8357 });
+  await openApp(page);
+  await page.evaluate(() => window.calculateRouteSansAutoroute({ lat: 45.764, lng: 4.8357 }, { lat: 45.768, lng: 4.8417 }));
+  await expect.poll(() => page.evaluate(() => document.body.classList.contains("guidage"))).toBe(true);
+
+  await page.reload({ waitUntil: "load" }); // écran éteint : le téléphone a fermé l'appli
+  await context.setGeolocation({ latitude: 45.766, longitude: 4.8357 });
+  await page.locator("#resume-route button", { hasText: "REPRENDRE" }).click({ timeout: 10_000, force: true });
+  await expect.poll(() => page.evaluate(() => document.body.classList.contains("guidage"))).toBe(true);
+  expect(gains.map(([reason]) => reason)).not.toContain("RIDE_COMPLETED");
+  await context.setGeolocation({ latitude: 45.768, longitude: 4.8417 });
+  await expect.poll(() => gains, { timeout: 10_000 }).toContainEqual(["RIDE_COMPLETED", {}]);
 });

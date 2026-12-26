@@ -4,6 +4,7 @@ import { HapticNav, NAV_MODES } from './haptic-navigation.js';
 import { signalerAuServeur, dangersAutour, pointsSouverains, policeInterdite, MESSAGE_POLICE_SUISSE } from './points.js';
 import { hazardLabel } from './points-core.js';
 import { routeColor } from './season-theme.js';
+import './ecrire-en-roulant.js';
 import { choisirEndroit } from './hazard-place.js';
 
 /**
@@ -114,7 +115,7 @@ function initMap() {
 // --- Mise à jour de la position et vitesse réelle (Speedometer & Guidage) ---
 function updateUserPosition(pos) {
   currentPosition = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-  if (pos.coords.speed * 3.6 > 10) window.lastMovingFixAt = Date.now(); // comme app-core.js, lu par hazard-place.js
+  if (pos.coords.speed * 3.6 > 10) window.lastMovingFixAt = Date.now(); // comme app-core.js, lu par hazard-place.js et ecrire-en-roulant.js
 
   // Calcul vitesse réelle (depuis GPS ou calcul delta distance/temps)
   let speedKmH = 0;
@@ -394,16 +395,6 @@ function initAutocomplete() {
       calculateRoute();
     }
   });
-}
-
-function quickNavSearch(query) {
-  const input = document.getElementById('nav-destination-input');
-  if (input) {
-    input.value = query;
-    const clearBtn = document.getElementById('nav-clear-btn');
-    if (clearBtn) clearBtn.style.display = 'block';
-  }
-  calculateRoute();
 }
 
 function clearNavigationSearch() {
@@ -896,7 +887,6 @@ window.signalerDanger = signalerDanger;
 window.openPanelSignal = openPanelSignal;
 window.closePanelSignal = closePanelSignal;
 window.centerOnUser = centerOnUser;
-window.quickNavSearch = quickNavSearch;
 window.clearNavigationSearch = clearNavigationSearch;
 window.calculateRoute = calculateRoute;
 window.cancelRoutePreview = cancelRoutePreview;
@@ -910,7 +900,6 @@ registerAction('initMap', initMap);
 registerAction('updateUserPosition', updateUserPosition);
 registerAction('loadDangers', loadDangers);
 registerAction('initAutocomplete', initAutocomplete);
-registerAction('quickNavSearch', quickNavSearch);
 registerAction('clearNavigationSearch', clearNavigationSearch);
 registerAction('calculateRoute', calculateRoute);
 registerAction('calculateRouteToLocation', calculateRouteToLocation);
@@ -942,6 +931,8 @@ registerAction('darkMapStyle', darkMapStyle);
 function initHapticNavControls() {
   const container = document.getElementById('nav-haptic-mode-buttons');
   if (container) {
+    // Ce mode coupe la voix : sans vibreur (iPhone), il ne resterait aucun guidage
+    if (!HapticNav.isVibrationSupported()) container.querySelector('[data-nav-mode="tactile_pur"]')?.remove();
     const buttons = container.querySelectorAll('button[data-nav-mode]');
     buttons.forEach(btn => {
       btn.addEventListener('click', () => {
