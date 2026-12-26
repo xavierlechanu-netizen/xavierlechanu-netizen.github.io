@@ -2,7 +2,7 @@
  * ecrire-en-roulant.js — En roulant, toucher un champ de texte n'ouvre pas le clavier : l'appli
  * demande de s'arrêter dans un endroit sûr. Les boutons (SOS, dangers, arrêt du guidage) restent libres.
  */
-import { speak } from "./voice-engine.js";
+import { speak, isVoiceBusy } from "./voice-engine.js";
 
 const MESSAGE = "Vous roulez. Pour votre sécurité, arrêtez-vous dans un endroit sûr avant d'écrire.";
 // lastMovingFixAt = dernier relevé GPS à plus de 10 km/h (app-core.js, radar-danger.js). Pas isRiding : vrai dès
@@ -18,7 +18,7 @@ export function refuseWritingWhileRiding() {
   if (now - shownAt > REPEAT_MS) {
     shownAt = now;
     window.showToast(MESSAGE, "error");
-    speak(MESSAGE);
+    if (!isVoiceBusy()) speak(MESSAGE); // speak() couperait une consigne de virage en cours
   }
   return true;
 }

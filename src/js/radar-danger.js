@@ -396,16 +396,6 @@ function initAutocomplete() {
   });
 }
 
-function quickNavSearch(query) {
-  const input = document.getElementById('nav-destination-input');
-  if (input) {
-    input.value = query;
-    const clearBtn = document.getElementById('nav-clear-btn');
-    if (clearBtn) clearBtn.style.display = 'block';
-  }
-  calculateRoute();
-}
-
 function clearNavigationSearch() {
   const input = document.getElementById('nav-destination-input');
   if (input) input.value = '';
@@ -898,7 +888,6 @@ window.signalerDanger = signalerDanger;
 window.openPanelSignal = openPanelSignal;
 window.closePanelSignal = closePanelSignal;
 window.centerOnUser = centerOnUser;
-window.quickNavSearch = quickNavSearch;
 window.clearNavigationSearch = clearNavigationSearch;
 window.calculateRoute = calculateRoute;
 window.cancelRoutePreview = cancelRoutePreview;
@@ -912,7 +901,6 @@ registerAction('initMap', initMap);
 registerAction('updateUserPosition', updateUserPosition);
 registerAction('loadDangers', loadDangers);
 registerAction('initAutocomplete', initAutocomplete);
-registerAction('quickNavSearch', quickNavSearch);
 registerAction('clearNavigationSearch', clearNavigationSearch);
 registerAction('calculateRoute', calculateRoute);
 registerAction('calculateRouteToLocation', calculateRouteToLocation);
@@ -944,6 +932,8 @@ registerAction('darkMapStyle', darkMapStyle);
 function initHapticNavControls() {
   const container = document.getElementById('nav-haptic-mode-buttons');
   if (container) {
+    // Ce mode coupe la voix : sans vibreur (iPhone), il ne resterait aucun guidage
+    if (!HapticNav.isVibrationSupported()) container.querySelector('[data-nav-mode="tactile_pur"]')?.remove();
     const buttons = container.querySelectorAll('button[data-nav-mode]');
     buttons.forEach(btn => {
       btn.addEventListener('click', () => {

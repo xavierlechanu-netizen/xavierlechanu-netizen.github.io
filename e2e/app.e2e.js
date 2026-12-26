@@ -313,14 +313,14 @@ for (const [url, champ] of [["/app.html", "#route-search"], ["/radar-danger.html
   const alert = page.getByText("arrêtez-vous dans un endroit sûr avant d'écrire");
 
   await page.waitForFunction(() => window.lastMovingFixAt, null, { timeout: 20_000 });
-  await search.click({ force: true });
+  await search.click({ timeout: 10_000 });
   await expect(alert).toBeInViewport({ ratio: 1 }); // en entier, même sur un téléphone de 375 px
   await expect(search).not.toBeFocused();
   await page.screenshot({ path: test.info().outputPath("alerte.png") });
 
   await page.evaluate(() => { window.testSpeed = 0; });
   await page.waitForTimeout(6500);
-  await search.click({ force: true });
+  await search.click({ timeout: 10_000 });
   await expect(search).toBeFocused();
   await expect(alert).not.toBeInViewport();
   expect(pageErrors).toEqual([]);
@@ -378,4 +378,47 @@ test("points : un danger signalé depuis la page Radar rapporte ses points", asy
   await expect(page.locator("#toast")).toContainText("Danger signalé");
   await expect.poll(() => gains).toContainEqual(["RADAR_HAZARD_REPORTED", { hazardId: "danger-1" }]);
   await expect(page.locator("#toast")).toContainText("+25 points");
+});
+
+test("page Radar : la case « Où vas-tu ? » et le panneau Signaler sont devant la carte", async ({ page }) => {
+  await page.addInitScript(() => delete Navigator.prototype.vibrate); // comme un iPhone
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/radar-danger.html", { waitUntil: "load" });
+  await page.locator("#cookie-consent-banner button").first().click({ timeout: 5000 });
+  await expect(page.locator("#radar-map .leaflet-tile").first()).toBeAttached();
+  // Les tuiles laissent passer le doigt : sans ce style, une case cachée dessous semblerait devant
+  await page.addStyleTag({ content: "#radar-map * { pointer-events: auto !important }" });
+  const devant = (id) => expect.poll(() => page.evaluate((id) => {
+    const el = document.getElementById(id);
+    const { left, top, width, height } = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+  }, id)).toBe(true);
+  await devant("nav-destination-input");
+  await page.locator(".btn-signal-header").click({ timeout: 5000 });
+  await devant("btn-confirm-signal");
+  await expect(page.locator('[data-nav-mode]')).toHaveCount(2); // pas de « Tactile Pur » sans vibreur
+});
+
+test("points : un trajet coupé en route puis repris rapporte ses points à l'arrivée", async ({ page, context }) => {
+  const gains = await fakePointsServer(page);
+  const path = [[4.8357, 45.764], [4.8357, 45.768], [4.8417, 45.768]];
+  await page.route("https://data.geopf.fr/navigation/itineraire**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+    distance: 880, duration: 80, geometry: { coordinates: path },
+    portions: [{ steps: [
+      { attributes: { nom_1_droite: "RUE A" }, geometry: { coordinates: path.slice(0, 2) }, distance: 445, duration: 40 },
+      { attributes: { nom_1_droite: "RUE B" }, geometry: { coordinates: path.slice(1) }, distance: 435, duration: 40 },
+    ] }],
+  }) }));
+  await context.setGeolocation({ latitude: 45.764, longitude: 4.8357 });
+  await openApp(page);
+  await page.evaluate(() => window.calculateRouteSansAutoroute({ lat: 45.764, lng: 4.8357 }, { lat: 45.768, lng: 4.8417 }));
+  await expect.poll(() => page.evaluate(() => document.body.classList.contains("guidage"))).toBe(true);
+
+  await page.reload({ waitUntil: "load" }); // écran éteint : le téléphone a fermé l'appli
+  await context.setGeolocation({ latitude: 45.766, longitude: 4.8357 });
+  await page.locator("#resume-route button", { hasText: "REPRENDRE" }).click({ timeout: 10_000, force: true });
+  await expect.poll(() => page.evaluate(() => document.body.classList.contains("guidage"))).toBe(true);
+  expect(gains.map(([reason]) => reason)).not.toContain("RIDE_COMPLETED");
+  await context.setGeolocation({ latitude: 45.768, longitude: 4.8417 });
+  await expect.poll(() => gains, { timeout: 10_000 }).toContainEqual(["RIDE_COMPLETED", {}]);
 });

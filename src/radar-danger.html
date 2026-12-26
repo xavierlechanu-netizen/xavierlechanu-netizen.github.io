@@ -69,7 +69,8 @@
       .main-layout { flex: 1; display: flex; overflow: hidden; }
 
       /* CARTE */
-      #radar-map { flex: 1; height: 100%; }
+      /* isolate : les couches de Leaflet (z-index 400 et plus) cachaient la recherche, le guidage et le panneau Signaler */
+      #radar-map { flex: 1; height: 100%; isolation: isolate; }
 
       /* SIDEBAR */
       .sidebar {
@@ -277,33 +278,6 @@
       .btn-calculate-route:hover {
         transform: scale(1.05);
         box-shadow: 0 0 22px rgba(92, 230, 255, 0.5);
-      }
-      .nav-quick-chips {
-        display: flex;
-        gap: 6px;
-        margin-top: 10px;
-        overflow-x: auto;
-        padding-bottom: 2px;
-      }
-      .nav-quick-chips .chip {
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        color: rgba(255, 255, 255, 0.7);
-        border-radius: 16px;
-        padding: 4px 10px;
-        font-size: 0.72rem;
-        font-weight: 500;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        gap: 5px;
-        white-space: nowrap;
-        transition: all 0.2s;
-      }
-      .nav-quick-chips .chip:hover {
-        border-color: var(--cyan);
-        color: var(--cyan);
-        background: rgba(92, 230, 255, 0.08);
       }
 
       /* Route Preview Box */
@@ -715,11 +689,6 @@
         </button>
       </div>
 
-      <div class="nav-quick-chips" id="nav-quick-chips">
-        <button class="chip" data-action="quickNavSearch('Station service')"><i class="fa-solid fa-gas-pump"></i> Essence</button>
-        <button class="chip" data-action="quickNavSearch('Garage scooter')"><i class="fa-solid fa-wrench"></i> Garages</button>
-        <button class="chip" data-action="quickNavSearch('Parking deux-roues')"><i class="fa-solid fa-motorcycle"></i> Parkings</button>
-      </div>
 
       <!-- Route preview box (appears once route is calculated) -->
       <div class="route-preview-box" id="route-preview-box" style="display:none;">

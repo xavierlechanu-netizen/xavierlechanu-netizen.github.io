@@ -10,6 +10,7 @@ const MESSAGE = "Vous roulez. Pour votre sécurité, arrêtez-vous dans un endro
 
 describe("écrire en roulant", () => {
   let speak;
+  let voiceBusy;
   let refuse;
   let field;
   const listeners = [];
@@ -19,11 +20,12 @@ describe("écrire en roulant", () => {
     document.body.innerHTML = '<input type="text" id="route-search"><input type="color" id="couleur"><textarea id="note"></textarea>';
     field = document.getElementById("route-search");
     speak = jest.fn();
+    voiceBusy = false;
     window.showToast = jest.fn();
     delete window.lastMovingFixAt;
     const add = jest.spyOn(document, "addEventListener");
     const code = read("ecrire-en-roulant.js").replace(/^import .*$/gm, "").replace(/^export /gm, "");
-    refuse = new Function("speak", `${code}\nreturn refuseWritingWhileRiding;`)(speak);
+    refuse = new Function("speak", "isVoiceBusy", `${code}\nreturn refuseWritingWhileRiding;`)(speak, () => voiceBusy);
     listeners.push(...add.mock.calls);
     add.mockRestore();
   });
@@ -41,6 +43,14 @@ describe("écrire en roulant", () => {
     expect(document.activeElement).not.toBe(field);
     expect(window.showToast).toHaveBeenCalledWith(MESSAGE, "error");
     expect(speak).toHaveBeenCalledWith(MESSAGE);
+  });
+
+  test("pendant une consigne de virage : le message est affiché, sans couper la voix", () => {
+    voiceBusy = true;
+    window.lastMovingFixAt = Date.now();
+    field.focus();
+    expect(window.showToast).toHaveBeenCalledWith(MESSAGE, "error");
+    expect(speak).not.toHaveBeenCalled();
   });
 
   test("à l'arrêt, à pied ou GPS muet : on écrit normalement", () => {
