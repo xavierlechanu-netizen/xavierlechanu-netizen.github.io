@@ -6,6 +6,7 @@ import { registerAction } from "./actionRegistry.js";
 import { distanceMeters } from "./geo-math.js";
 import { dangersAutour, policeInterdite, MESSAGE_POLICE_SUISSE } from "./points.js";
 import { hazardLabel, isAnimalType } from "./points-core.js";
+import { choisirEndroit } from "./hazard-place.js";
 
 export const HAZARD_SEARCH_RADIUS_M = 25000;
 export const ANIMAL_TTL_MIN = 30; // un animal sur la route n'y reste pas : signalement oublié après 30 min
@@ -89,20 +90,23 @@ export async function saveHazard(type, description = "") {
     alert("Position GPS introuvable : rien n'a été signalé.");
     return false;
   }
-  if (policeInterdite({ type, lat: pos.lat, lng: pos.lng })) {
-    alert(MESSAGE_POLICE_SUISSE);
-    return false;
-  }
-
   if (typeof window.isUserBanned === "function" && window.isUserBanned()) {
     const remaining = Math.ceil((window.session.bannedUntil - Date.now()) / 60000);
     alert(`🚨 Action interdite : votre compte est suspendu pour faux signalements répétés. Fin de la sanction dans ${remaining} minutes.`);
     return false;
   }
 
+  toggleHazardMenu();
+  const endroit = await choisirEndroit(pos);
+  if (!endroit) return false;
+  if (policeInterdite({ type, lat: endroit.lat, lng: endroit.lng })) {
+    alert(MESSAGE_POLICE_SUISSE);
+    return false;
+  }
+
   const h = {
-    lat: pos.lat,
-    lon: pos.lng,
+    lat: endroit.lat,
+    lon: endroit.lng,
     type,
     description,
     author: window.session ? window.session.username : "Anonyme",
@@ -120,7 +124,6 @@ export async function saveHazard(type, description = "") {
   secureSetItem("hazards", JSON.stringify(local));
 
   // 2. Publication pour la communauté (les points sont accordés par le serveur, voir publishHazardCloud)
-  toggleHazardMenu();
   const sent = typeof window.publishHazardCloud === "function" && (await window.publishHazardCloud(h)) === true;
   alert(sent
     ? `Signalement « ${hazardLabel(type)} » envoyé aux autres pilotes. Merci à vous.`

@@ -288,10 +288,11 @@ function createMap(el, opts = {}) {
   m.getCenterLatLng = function () { return toLatLng(proto.getCenter.call(this)); };
 
   // Leaflet calcule mal sa taille si la carte apparaît dans un écran caché : on la recalcule.
+  const recalcule = () => { if (m._mapPane) m.invalidateSize({ pan: false }); }; // plus de _mapPane : carte fermée (remove)
   if (typeof ResizeObserver !== "undefined") {
-    new ResizeObserver(() => m.invalidateSize({ pan: false })).observe(el);
+    new ResizeObserver(recalcule).observe(el);
   }
-  setTimeout(() => m.invalidateSize({ pan: false }), 300);
+  setTimeout(recalcule, 300);
   return m;
 }
 

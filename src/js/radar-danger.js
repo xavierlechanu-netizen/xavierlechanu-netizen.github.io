@@ -4,6 +4,7 @@ import { HapticNav, NAV_MODES } from './haptic-navigation.js';
 import { signalerAuServeur, dangersAutour, pointsSouverains, policeInterdite, MESSAGE_POLICE_SUISSE } from './points.js';
 import { hazardLabel } from './points-core.js';
 import { routeColor } from './season-theme.js';
+import { choisirEndroit } from './hazard-place.js';
 
 /**
  * radar-danger.js — Page dédiée au Radar de Danger Communautaire & Navigation GPS In-App
@@ -113,6 +114,7 @@ function initMap() {
 // --- Mise à jour de la position et vitesse réelle (Speedometer & Guidage) ---
 function updateUserPosition(pos) {
   currentPosition = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+  if (pos.coords.speed * 3.6 > 10) window.lastMovingFixAt = Date.now(); // comme app-core.js, lu par hazard-place.js
 
   // Calcul vitesse réelle (depuis GPS ou calcul delta distance/temps)
   let speedKmH = 0;
@@ -764,10 +766,6 @@ async function signalerDanger() {
     alert('GPS en cours de localisation... Réessaie dans quelques secondes.');
     return;
   }
-  if (policeInterdite({ type: selectedDangerType, lat: currentPosition.lat, lng: currentPosition.lng })) {
-    alert(MESSAGE_POLICE_SUISSE);
-    return;
-  }
 
   const btn = document.getElementById('btn-confirm-signal');
   btn.disabled = true;
@@ -780,9 +778,16 @@ btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Envoi...';
       throw new Error('rate_limit');
     }
 
+    const endroit = await choisirEndroit(currentPosition);
+    if (!endroit) return;
+    if (policeInterdite({ type: selectedDangerType, lat: endroit.lat, lng: endroit.lng })) {
+      alert(MESSAGE_POLICE_SUISSE);
+      return;
+    }
+
     if (pointsSouverains) {
       // Dangers sur le VPS : plus d'écriture dans Firestore
-      if (!(await signalerAuServeur({ type: selectedDangerType, lat: currentPosition.lat, lng: currentPosition.lng }))) {
+      if (!(await signalerAuServeur({ type: selectedDangerType, lat: endroit.lat, lng: endroit.lng }))) {
         throw new Error('serveur');
       }
       localStorage.setItem('last_signal_ts', Date.now().toString());
@@ -794,9 +799,9 @@ btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Envoi...';
     const uid = window.auth.currentUser.uid;
     await db.collection('hazards').add({
       type: selectedDangerType,
-      lat: currentPosition.lat,
-      lng: currentPosition.lng,
-      geohash: encodeGeohash(currentPosition.lat, currentPosition.lng, 6),
+      lat: endroit.lat,
+      lng: endroit.lng,
+      geohash: encodeGeohash(endroit.lat, endroit.lng, 6),
       uid: uid,
       status: 'active',
       confirmations: 0,
