@@ -48,7 +48,7 @@ banner.innerHTML = `
                     <button data-action="window.PrivacyManager.setConsent(false)" style="background:transparent; color:#aaa; border:1px solid #aaa; padding:10px 20px; border-radius:20px; cursor:pointer;"><i class="fa-solid fa-xmark"></i> Je refuse (GPS Local)</button>
                 </div>
                 <div style="margin-top:15px; font-size:0.8rem;">
-                    <a href="#" data-action="window.PrivacyManager.showPrivacyPolicy()" style="color:#00ffcc; text-decoration:underline;">Lire la Politique de Confidentialité</a>
+                    <a href="privacy.html" style="color:#00ffcc; text-decoration:underline;">Lire la Politique de Confidentialité</a>
                 </div>
             </div>
         `;
@@ -165,12 +165,6 @@ modal.innerHTML = `
             </div>
         `;
     modal.style.display = "flex";
-  },
-
-  showPrivacyPolicy: function () {
-    alert(
-      "Politique Globale de Confidentialité (RGPD, CCPA, APPI, POPIA) :\n\n- Données collectées : Position GPS, Email (si authentifié).\n- Finalité : Affichage sur la carte sociale communautaire, alerte SOS, calcul itinéraires.\n- Partage tiers : AUCUN. Vos données ne sont pas revendues.\n- Durée de conservation : Les données GPS temps-réel sont éphémères. Les traces Roadbooks et SOS sont conservées jusqu'à leur suppression.\n- Vos droits mondiaux : Accès, Rectification, Effacement (bouton dans les paramètres), Mode Fantôme.",
-    );
   },
 
   // Avant le 17/11/2026, ce bouton n'effaçait que la fiche users/{uid} en annonçant « toutes vos
