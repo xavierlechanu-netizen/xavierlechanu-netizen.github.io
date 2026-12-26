@@ -2,6 +2,7 @@ import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
 import { escapeHtml } from './html-escape.js';
 import { sovereignRequest } from './sovereign.js';
+import { refuseWritingWhileRiding } from './ecrire-en-roulant.js';
 
 // --- MODE CORTÈGE (Balade Synchro) ---
 window.CortegeSystem = {
@@ -159,6 +160,7 @@ window.CortegeSystem = {
       return;
     }
 
+    if (refuseWritingWhileRiding()) return;
     const code = prompt(
       "CORTÈGE : Entrez le code secret à 6 caractères d'un ami pour le rejoindre, ou laissez le champ vide et cliquez sur OK pour CRÉER votre propre cortège :",
     );
