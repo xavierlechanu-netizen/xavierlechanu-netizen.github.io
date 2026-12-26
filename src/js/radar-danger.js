@@ -5,6 +5,7 @@ import { signalerAuServeur, dangersAutour, pointsSouverains, policeInterdite, ME
 import { hazardLabel } from './points-core.js';
 import { routeColor } from './season-theme.js';
 import './ecrire-en-roulant.js';
+import { choisirEndroit } from './hazard-place.js';
 
 /**
  * radar-danger.js — Page dédiée au Radar de Danger Communautaire & Navigation GPS In-App
@@ -114,7 +115,7 @@ function initMap() {
 // --- Mise à jour de la position et vitesse réelle (Speedometer & Guidage) ---
 function updateUserPosition(pos) {
   currentPosition = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-  if (pos.coords.speed * 3.6 > 10) window.lastMovingFixAt = Date.now(); // comme app-core.js (ecrire-en-roulant.js)
+  if (pos.coords.speed * 3.6 > 10) window.lastMovingFixAt = Date.now(); // comme app-core.js, lu par hazard-place.js et ecrire-en-roulant.js
 
   // Calcul vitesse réelle (depuis GPS ou calcul delta distance/temps)
   let speedKmH = 0;
@@ -756,10 +757,6 @@ async function signalerDanger() {
     alert('GPS en cours de localisation... Réessaie dans quelques secondes.');
     return;
   }
-  if (policeInterdite({ type: selectedDangerType, lat: currentPosition.lat, lng: currentPosition.lng })) {
-    alert(MESSAGE_POLICE_SUISSE);
-    return;
-  }
 
   const btn = document.getElementById('btn-confirm-signal');
   btn.disabled = true;
@@ -772,18 +769,20 @@ btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Envoi...';
       throw new Error('rate_limit');
     }
 
+    const endroit = await choisirEndroit(currentPosition);
+    if (!endroit) return;
+    if (policeInterdite({ type: selectedDangerType, lat: endroit.lat, lng: endroit.lng })) {
+      alert(MESSAGE_POLICE_SUISSE);
+      return;
+    }
+
     if (pointsSouverains) {
       // Dangers sur le VPS : plus d'écriture dans Firestore
-      const hazardId = await signalerAuServeur({ type: selectedDangerType, lat: currentPosition.lat, lng: currentPosition.lng });
-      if (!hazardId) {
+      if (!(await signalerAuServeur({ type: selectedDangerType, lat: endroit.lat, lng: endroit.lng }))) {
         throw new Error('serveur');
       }
       localStorage.setItem('last_signal_ts', Date.now().toString());
-      // Points refusés (plafond du jour) ou réseau coupé : le danger, lui, est bien signalé
-      const gain = await pointsSouverains
-        .mouvement({ action: 'AWARD', reason: 'RADAR_HAZARD_REPORTED', amount: 25, metadata: { hazardId } })
-        .catch(() => null);
-      showToast(`✅ Danger signalé !${gain ? ` +${gain.delta} points mon50cc.` : ''} Merci de protéger la communauté.`);
+      showToast('✅ Danger signalé ! Merci de protéger la communauté.');
       closePanelSignal();
       return;
     }
@@ -791,9 +790,9 @@ btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Envoi...';
     const uid = window.auth.currentUser.uid;
     await db.collection('hazards').add({
       type: selectedDangerType,
-      lat: currentPosition.lat,
-      lng: currentPosition.lng,
-      geohash: encodeGeohash(currentPosition.lat, currentPosition.lng, 6),
+      lat: endroit.lat,
+      lng: endroit.lng,
+      geohash: encodeGeohash(endroit.lat, endroit.lng, 6),
       uid: uid,
       status: 'active',
       confirmations: 0,
