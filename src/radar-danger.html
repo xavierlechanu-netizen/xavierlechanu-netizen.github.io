@@ -182,12 +182,12 @@
       /* TOAST */
       #toast {
         position: fixed; bottom: 30px; left: 50%;
-        transform: translateX(-50%) translateY(100px);
+        transform: translateX(-50%) translateY(200px);
         background: rgba(10,10,20,0.95); border: 1px solid var(--gold);
         color: var(--gold); padding: 12px 24px; border-radius: 30px;
         font-weight: 600; font-size: 0.9rem; z-index: 9999;
         transition: transform .4s cubic-bezier(.34,1.56,.64,1);
-        white-space: nowrap;
+        width: max-content; max-width: calc(100vw - 32px); text-align: center;
       }
       #toast.show { transform: translateX(-50%) translateY(0); }
 
@@ -862,7 +862,7 @@
     <div class="panel-signal" id="panel-signal">
       <div class="panel-inner">
         <div class="panel-title"><i class="fa-solid fa-flag" style="color:var(--red)"></i> Signaler un danger</div>
-        <p class="panel-sub">Ta position GPS sera utilisée. +2 points mon50cc pour chaque signalement validé !</p>
+        <p class="panel-sub">Ta position GPS sera utilisée. +25 points mon50cc par signalement, 100 par jour au plus.</p>
 
         <div class="types-grid" id="types-grid">
           <!-- Injecté par JS -->
