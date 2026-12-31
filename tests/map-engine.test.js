@@ -213,6 +213,22 @@ describe("Services IGN (réseau simulé)", () => {
     expect(r.durationSec).toBe(Math.round(320 / (45 / 3.6))); // 45 km/h
   });
 
+  test("virages à moins de 8 m : une seule consigne, le sens d'ensemble ; plus loin ou au rond-point, chacun la sienne", async () => {
+    const m = (x, y) => [4.2 + x / 78200, 45.37 + y / 111195]; // mètres vers l'est, vers le nord
+    const consignes = async (coords, voicehints) => {
+      const f = fakeFetch({ features: [{ geometry: { coordinates: coords }, properties: { "track-length": "500", voicehints } }] });
+      const r = await E.computeRoute({ lat: 45.37, lng: 4.2 }, { lat: 45.371, lng: 4.203 }, { brouterUrl: "https://api.test/brouter" }, f);
+      expect(r.steps.flatMap((s) => s.path.slice(1))).toHaveLength(coords.length - 1); // aucun morceau du tracé perdu
+      return r.steps.map((s) => s.instructions);
+    };
+    const hints = [[1, 5, 0, 5, 90], [2, 2, 0, 200, -90]];
+    const decalage = (d) => [m(0, 0), m(200, 0), m(200, -d), m(400, -d)];
+    expect(await consignes(decalage(5), hints)).toEqual(["Partez", "Continuez tout droit"]);
+    expect(await consignes(decalage(12), hints)).toEqual(["Partez", "Tournez à droite", "Tournez à gauche"]);
+    expect(await consignes([m(0, 0), m(200, 0), m(203, -3), m(203, -200)], [[1, 5, 0, 4, 45], [2, 5, 0, 197, 45]])).toEqual(["Partez", "Tournez à droite"]);
+    expect(await consignes(decalage(5), [[1, 13, 2, 5, 90], hints[1]])).toEqual(["Partez", "Au rond-point, prenez la 2e sortie", "Tournez à gauche"]);
+  });
+
   test("vélo : notre profil vélo, durée de BRouter (côtes comprises) ; en panne, repli annoncé", async () => {
     const o = { lat: 45.37, lng: 4.2 }, d = { lat: 45.371, lng: 4.203 };
     const opts = { mode: "BICYCLING", brouterUrl: "https://api.test/brouter", nuit: true, aDeux: true };

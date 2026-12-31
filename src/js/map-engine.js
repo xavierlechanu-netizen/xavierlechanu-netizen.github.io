@@ -321,8 +321,17 @@ async function demanderBrouter(o, d, { brouterUrl, mode, nuit = false, aDeux = f
   const path = coords.map((c) => ({ lat: c[1], lng: c[0] }));
   // À vélo, la moyenne calculée par BRouter compte les côtes (Aurec → Saint-Étienne : 13 km/h, Lille → Roubaix : 20)
   const cap = velo ? f.properties["track-length"] / f.properties["total-time"] || SPEED_CAP_MS.BICYCLING : SPEED_CAP_MS.DRIVING;
-  const hints = (f.properties.voicehints || []).filter((h) => h[0] > 0 && h[0] < path.length - 1);
-  const cuts = [0, ...hints.map((h) => h[0]), path.length - 1];
+  // Virages à moins de 8 m l'un de l'autre (traversée vers une piste cyclable) : une seule consigne, le sens d'ensemble
+  const hints = [];
+  for (const [debut, , sortie] of f.properties.voicehints || []) {
+    if (debut <= 0 || debut >= path.length - 1) continue;
+    const last = hints[hints.length - 1];
+    let ecart = 0;
+    for (let k = last ? last.debut + 1 : 0; last && k <= debut; k++) ecart += distanceMeters(path[k - 1], path[k]);
+    if (last && ecart < 8 && !(last.sortie > 0) && !(sortie > 0)) last.fin = debut;
+    else hints.push({ debut, fin: debut, sortie });
+  }
+  const cuts = [0, ...hints.map((h) => h.debut), path.length - 1];
   const steps = [];
   for (let i = 0; i < cuts.length - 1; i++) {
     const part = path.slice(cuts[i], cuts[i + 1] + 1);
@@ -331,13 +340,13 @@ async function demanderBrouter(o, d, { brouterUrl, mode, nuit = false, aDeux = f
     const h = hints[i - 1];
     let maneuver = "straight";
     let instructions = i === 0 ? "Partez" : "Continuez tout droit";
-    if (h && h[2] > 0) {
+    if (h && h.sortie > 0) {
       maneuver = "roundabout-right";
-      instructions = `Au rond-point, prenez la ${h[2] === 1 ? "1re" : `${h[2]}e`} sortie`;
+      instructions = `Au rond-point, prenez la ${h.sortie === 1 ? "1re" : `${h.sortie}e`} sortie`;
     } else if (h) {
       // Sens du virage mesuré sur le tracé, comme pour l'IGN (l'angle BRouter peut dépasser ±180°)
       const inB = headingAtEnd(path.slice(cuts[i - 1], cuts[i] + 1));
-      const outB = headingAtStart(part);
+      const outB = headingAtStart(path.slice(h.fin, cuts[i + 1] + 1));
       if (inB !== null && outB !== null) maneuver = maneuverFromTurn(((outB - inB + 540) % 360) - 180);
       instructions = MANEUVER_TEXT[maneuver] || "Continuez";
     }

@@ -85,6 +85,17 @@ describe("Fonctions pures", () => {
     expect(g.update(P(95, 0), 1000).map((e) => e.kind)).toEqual(["arrive"]);
   });
 
+  test("deux derniers virages collés à l'arrivée, adresse à 50 m de la route : l'arrivée est dite quand même", () => {
+    const turn = (maneuver, distanceMeters, start_location) => ({ instructions: "Tournez", maneuver, distanceMeters, start_location });
+    const g = G.createGuidance({
+      steps: [turn("straight", 200, P(0, 0)), turn("turn-right", 10, P(200, 0)), turn("turn-left", 5, P(200, -10))],
+      path: [P(0, 0), P(200, 0), P(200, -10), P(205, -10)], destination: P(205, -60),
+    });
+    const said = [100, 150, 180, 195, 200].flatMap((x) => g.update(P(x, 0), x * 1000)).concat(g.update(P(204, -10), 300000));
+    expect(said.at(-1).kind).toBe("arrive");
+    expect(said.filter((e) => e.kind === "arrive")).toHaveLength(1);
+  });
+
   test("annonce de départ : sans autoroute, puis « Bonne route et prudence »", () => {
     expect(G.departureMessage("12,3 km", "14:35")).toBe("Itinéraire calculé sans autoroute. 12,3 km, arrivée prévue à 14:35. Bonne route et prudence.");
     expect(G.departureMessage("12,3 km", "14:35", { rodage: true })).toMatch(/^Itinéraire rodage calculé sans autoroute\. 12,3 km à parcourir/);
@@ -105,6 +116,40 @@ describe("Guidage le long d'un trajet", () => {
       "Vous êtes arrivé à destination. Bonne journée.",
     ]);
     expect(g.state.finished).toBe(true);
+  });
+
+  // 500 m vers l'est, à droite 20 m, à gauche 400 m : avant le 31/12/2026, « à gauche » était dit 30 m avant le premier virage
+  const step = (instructions, maneuver, distanceMeters, start_location) => ({ instructions, maneuver, distanceMeters, start_location });
+  const along = (from, to, n) => Array.from({ length: n }, (_, i) => P(from[0] + ((to[0] - from[0]) * i) / n, from[1] + ((to[1] - from[1]) * i) / n));
+  const maneuvers = (steps, corners) => {
+    const pts = corners.slice(1).flatMap((c, i) => along(corners[i], c, Math.max(1, Math.round(Math.hypot(c[0] - corners[i][0], c[1] - corners[i][1]) / 4))));
+    const g = G.createGuidance({ steps, path: corners.map((c) => P(...c)), destination: P(...corners.at(-1)), durationSec: 200 });
+    return pts.flatMap((p, i) => g.update(p, i * 1000).filter((e) => e.kind === "maneuver").map((e) => ({ x: Math.round((p.lng - LNG0) * 111195 * Math.cos((LAT0 * Math.PI) / 180)), text: e.text })));
+  };
+
+  test("deux virages rapprochés : annoncés ensemble, le second répété seulement après le premier", () => {
+    const said = maneuvers(
+      [step("Partez", "straight", 500, P(0, 0)), step("Tournez à droite", "turn-right", 20, P(500, 0)), step("Tournez à gauche", "turn-left", 400, P(500, -20))],
+      [[0, 0], [500, 0], [500, -20], [900, -20]],
+    );
+    expect(said.map((e) => e.text)).toEqual(["Dans 300 m, Tournez à droite, puis à gauche.", "Tournez à droite, puis à gauche.", "Tournez à gauche."]);
+    expect(said[2].x).toBe(500);
+  });
+
+  test("« continuez tout droit » juste avant un virage : le virage est annoncé quand même", () => {
+    const said = maneuvers(
+      [step("Partez", "straight", 500, P(0, 0)), step("Continuez tout droit", "straight", 20, P(500, 0)), step("Tournez à gauche", "turn-left", 400, P(520, 0))],
+      [[0, 0], [500, 0], [520, 0], [520, 400]],
+    );
+    expect(said.map((e) => e.text)).toEqual(["Dans 300 m, Continuez tout droit.", "Tournez à gauche."]);
+  });
+
+  test("premier virage à 25 m du départ : annoncé", () => {
+    const said = maneuvers(
+      [step("Partez", "straight", 25, P(0, 0)), step("Tournez à gauche", "turn-left", 400, P(25, 0))],
+      [[0, 0], [25, 0], [25, 400]],
+    );
+    expect(said.map((e) => e.text)).toEqual(["Tournez à gauche."]);
   });
 
   test("GPS qui hésite autour de 300 m : jamais deux « Dans 300 m »", () => {
