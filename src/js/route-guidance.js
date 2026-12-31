@@ -4,6 +4,7 @@
  * Avant : sur l'écran principal, seule la première consigne était annoncée au départ, puis plus
  * rien (ni virage, ni arrivée, ni recalcul). Désormais, à chaque position GPS :
  * - « Dans 300 m, Tournez à droite sur … » puis « Tournez à droite sur … » au moment du virage ;
+ * - « Tournez à droite, puis à gauche. » quand deux virages se suivent à moins de 60 m ;
  * - « Continuez sur 3 km. » après un virage suivi d'une longue ligne ;
  * - « Il vous reste 12 km, soit environ 20 minutes. » à mi-parcours, « Arrivée prévue dans 5 minutes. » ;
  * - « Recalcul de l'itinéraire en cours. » quand on quitte le tracé, « Vous êtes arrivé à destination. » ;
@@ -27,6 +28,8 @@ export const FAR_M = 300;
 export const NEAR_M = 60;
 /** Virage considéré comme passé. */
 export const PASSED_M = 30;
+/** Virages rapprochés : le premier n'est passé qu'une fois dépassé de 8 m, sinon l'ordre suivant arrive trop tôt. */
+export const LEFT_M = 8;
 /** Arrivée : à moins de 30 m de la destination. */
 export const ARRIVAL_M = 30;
 /** Hors du tracé au-delà de 60 m, sur 3 positions de suite. */
@@ -152,6 +155,26 @@ export function createGuidance({ steps = [], path = [], destination, durationSec
     fiveSaid: durationSec < 900,
   };
 
+  // Virages rapprochés : then = le virage qui suit à moins de NEAR_M ; tight = précédé ou suivi de près (départ compris).
+  // Les « continuez tout droit » ne comptent pas.
+  let last = 0;
+  let gap = st[0]?.length;
+  for (let i = 1; i < st.length; gap += st[i].length, i++) {
+    if (st[i].straight) continue;
+    if (gap <= NEAR_M) {
+      st[i].tight = true;
+      if (last > 0) Object.assign(st[last], { tight: true, then: st[i] });
+    }
+    last = i;
+    gap = 0;
+  }
+
+  /** « Tournez à droite, puis à gauche » */
+  function withFollower({ text: now, then }) {
+    if (!then) return now;
+    return `${now}, puis ${then.text.charAt(0).toLowerCase()}${then.text.slice(1)}`.replace(", puis tournez ", ", puis ");
+  }
+
   function passed(i) {
     state.next = i + 1;
     state.minD = Infinity;
@@ -173,9 +196,10 @@ export function createGuidance({ steps = [], path = [], destination, durationSec
     const out = [];
 
     // 1. Arrivée : fin du guidage, plus jamais de recalcul ensuite
-    // Adresse en retrait de la route : le bout du tracé, tous les virages passés, vaut arrivée
+    // Adresse en retrait de la route : le bout du tracé, tous les virages passés (ou à quelques mètres du bout), vaut arrivée
     const end = pts[pts.length - 1];
-    if (dest && (distanceMeters(p, dest) <= ARRIVAL_M || (state.next >= st.length && end && distanceMeters(p, end) <= ARRIVAL_M))) {
+    const left = st.slice(state.next).reduce((a, x) => a + x.length, 0);
+    if (dest && (distanceMeters(p, dest) <= ARRIVAL_M || (left <= ARRIVAL_M && end && distanceMeters(p, end) <= ARRIVAL_M))) {
       state.finished = true;
       return [{ kind: "arrive", text: PHRASE_ARRIVEE }];
     }
@@ -202,7 +226,8 @@ export function createGuidance({ steps = [], path = [], destination, durationSec
     while (state.next < st.length && st[state.next].at) {
       const d = distanceMeters(p, st[state.next].at);
       state.minD = Math.min(state.minD, d);
-      if (d <= PASSED_M || (state.minD <= 80 && d > state.minD + 40)) {
+      const close = st[state.next].tight ? state.minD <= PASSED_M && d > state.minD + LEFT_M : d <= PASSED_M;
+      if (close || (state.minD <= 80 && d > state.minD + 40)) {
         longStep = st[state.next].length >= LONG_STEP_M ? st[state.next] : null;
         passed(state.next);
       } else break;
@@ -216,12 +241,12 @@ export function createGuidance({ steps = [], path = [], destination, durationSec
       const d = distanceMeters(p, s.at);
       if (state.farAt === null && d <= FAR_M && d > NEAR_M) {
         state.farAt = d;
-        out.push({ kind: "maneuver", text: `Dans ${spokenDistance(d)}, ${s.text}.`, dir: s.dir });
+        out.push({ kind: "maneuver", text: `Dans ${spokenDistance(d)}, ${withFollower(s)}.`, dir: s.dir });
       } else if (!state.nearSaid && d <= NEAR_M) {
         state.nearSaid = true;
         // déjà annoncé tout près (étape courte) ou simple « continuez » : pas de deuxième annonce
         const justSaid = state.farAt !== null && state.farAt < 150;
-        if (!justSaid && !s.straight) out.push({ kind: "maneuver", text: `${s.text}.`, dir: s.dir });
+        if (!justSaid && !s.straight) out.push({ kind: "maneuver", text: `${withFollower(s)}.`, dir: s.dir });
         if (state.farAt === null) state.farAt = d;
       }
     }
