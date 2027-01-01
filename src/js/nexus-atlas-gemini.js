@@ -55,8 +55,7 @@ class NexusAtlasGemini {
             askServer: async ({ question }) => {
                 const session = sovereignSession;
                 if (!session || !session.hasAccount()) throw new Error("Pas de session sur le serveur du VPS.");
-                // Le serveur laisse 120 s à son IA (nexus-brain.js)
-                return session.client.request("/nexus/ask", { method: "POST", body: { question }, signal: AbortSignal.timeout(130000) });
+                return session.client.request("/nexus/ask", { method: "POST", body: { question } });
             },
         };
     }

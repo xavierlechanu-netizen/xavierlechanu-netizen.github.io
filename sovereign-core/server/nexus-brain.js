@@ -213,10 +213,11 @@ function systemPrompt() {
 }
 
 /**
- * Client Ollama (Mistral 7B sur le VPS).
+ * Client Ollama (Mistral 7B sur le VPS). Délai : à froid, la consigne seule prend 128 s à lire (mesuré le
+ * 01/01/2027) ; moins de 300 s, limite du fetch de Node. Le pilote n'attend pas.
  * @param {{url: string, model: string, timeoutMs?: number, fetchImpl?: Function}} opts
  */
-function createLlmClient({ url, model, timeoutMs = 120000, fetchImpl = fetch }) {
+function createLlmClient({ url, model, timeoutMs = 280000, fetchImpl = fetch }) {
     const base = String(url).replace(/\/+$/, "");
     return {
         model,
@@ -246,7 +247,7 @@ function createLlmClient({ url, model, timeoutMs = 120000, fetchImpl = fetch }) 
 function llmFromEnv(env = process.env) {
     if (!env.NEXUS_LLM_URL) return null;
     return createLlmClient({ url: env.NEXUS_LLM_URL, model: env.NEXUS_LLM_MODEL || "mistral:7b",
-        timeoutMs: Number(env.NEXUS_LLM_TIMEOUT_MS) || 120000 });
+        timeoutMs: Number(env.NEXUS_LLM_TIMEOUT_MS) || undefined });
 }
 
 /**

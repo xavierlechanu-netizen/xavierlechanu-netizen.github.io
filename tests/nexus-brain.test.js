@@ -246,6 +246,16 @@ describe("Serveur : réponses apprises, loi, Mistral, « réessayez plus tard »
     await jusqua(() => brain.isIdle());
   });
 
+  test("Mistral a le temps de répondre à froid : 230 s estimées le 01/01/2027 (128 s de lecture, puis 350 jetons à 3,7 par seconde)", async () => {
+    const minuteur = jest.spyOn(global, "setTimeout");
+    const fetchImpl = async () => ({ ok: true, json: async () => ({ message: { content: "ok" } }) });
+    await B.createLlmClient({ url: "http://ia", model: "mistral:7b", fetchImpl }).chat([]);
+    const delai = minuteur.mock.calls[0][1];
+    minuteur.mockRestore();
+    expect(delai).toBeGreaterThan(230000);
+    expect(delai).toBeLessThan(300000); // au-delà, le fetch de Node coupe lui-même
+  });
+
   test("réponse non validée par l'administrateur : jamais redite, quel que soit son statut", async () => {
     const store = createMemoryStore();
     const question = "Comment nettoyer le filtre à air ?";
