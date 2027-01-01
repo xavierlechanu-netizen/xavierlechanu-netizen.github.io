@@ -1,8 +1,9 @@
 /**
  * nexus-brain.js — Cerveau de Nexus Atlas sur le serveur souverain (19/11/2026).
  *
- * Décidé avec l'utilisateur : Nexus Atlas répond d'abord avec ce qu'il sait ; s'il n'a pas la réponse,
- * il passe la question à Mistral 7B, installé SUR LE VPS (Ollama, aucun service extérieur, gratuit).
+ * Décidé avec l'utilisateur : Nexus Atlas répond avec ce qu'il sait ; s'il n'a pas la réponse, Mistral 7B,
+ * installé SUR LE VPS (Ollama, aucun service extérieur, gratuit), prépare un brouillon pour le carnet.
+ * Depuis le 01/01/2027, ce brouillon n'est JAMAIS montré au pilote avant la validation de l'administrateur.
  *
  * Ordre, pour chaque question (l'appli a déjà essayé ses commandes et sa base Légifrance) :
  *   1. URGENCE (chute, accident, blessure, secours…) : réponse « SOS » tout de suite. JAMAIS Mistral,
@@ -10,16 +11,17 @@
  *   2. Réponses APPRISES et validées (carnet d'apprentissage) : réponse immédiate.
  *   3. LOI (amende, permis, autoroute, débridage…) : jamais Mistral. Elle vient de la base Légifrance
  *      de l'appli ; si elle n'y est pas, Nexus Atlas le dit.
- *   4. MISTRAL 7B : réponse avec la personnalité et les règles de Nexus Atlas. Gardée dans le carnet,
- *      puis vérifiée (nexus-verifier.js).
- *   5. Mistral occupé, trop lent ou absent : « Je n'ai pas la réponse pour l'instant. Réessayez un peu
- *      plus tard. » Jamais de réponse inventée.
+ *   4. SINON : « Je n'ai pas encore de réponse vérifiée à cette question. », tout de suite. Mistral 7B
+ *      écrit ensuite un brouillon dans le carnet, contrôlé par nexus-verifier.js puis par l'administrateur.
+ *   5. Mistral occupé ou absent (aucun brouillon possible) : « Je n'ai pas la réponse pour l'instant.
+ *      Réessayez un peu plus tard. » Jamais de réponse inventée.
  *
  * Testé : tests/nexus-brain.test.js (Mistral simulé).
  */
 "use strict";
 
 const REPLY_LATER = "Je n'ai pas la réponse pour l'instant. Réessayez un peu plus tard.";
+const REPLY_UNVERIFIED = "Je n'ai pas encore de réponse vérifiée à cette question.";
 // Mistral est coupé chaque nuit de 1 h à 5 h, heure de Paris (cron /etc/cron.d/mon50cc-nuit, deploy/install.sh).
 const REPLY_NIGHT = "Je ne suis pas disponible à cette heure (de 1 h à 5 h du matin), pour votre sécurité : reposez-vous. Réessayez ce matin.";
 const REPLY_EMERGENCY = "Urgence détectée. Annulez l'alerte SOS si tout va bien. " +
@@ -117,7 +119,8 @@ function isLawQuestion(text) {
     return LAW_PATTERNS.some((re) => re.test(t));
 }
 
-const VALIDATED = ["valide", "valide_auto"];
+// Seule la validation de l'administrateur compte : l'avis d'une IA sur une IA n'est pas une source
+const VALIDATED = ["valide"];
 
 /**
  * Réponse apprise pour une question proche : même question normalisée, ou au moins 80 % de mots en
@@ -180,14 +183,12 @@ function sanitizeForNotebook(text) {
 }
 
 /** Personnalité de Nexus Atlas pour Mistral (sur le serveur : l'appli ne peut pas la remplacer). */
-function systemPrompt({ driving }) {
+function systemPrompt() {
     return [
         "Tu es Nexus Atlas, l'assistant de l'application mon50ccetmoi, pour les conducteurs de scooters 50 cc",
         "et de voitures sans permis (VSP), en France. Tu vouvoies toujours le pilote, avec chaleur et clarté.",
         "Réponds en français, en texte simple (pas de JSON, pas de markdown).",
-        driving
-            ? "Le pilote roule : réponds en UNE ou DEUX phrases courtes, rien de plus."
-            : "Réponds en 6 phrases au plus, de façon concrète.",
+        "Réponds en 6 phrases au plus, de façon concrète.",
         "Règles absolues :",
         "- Ne réponds JAMAIS à une question de loi, d'amende, de permis, d'assurance ou de litige : dis que",
         "  Nexus Atlas répond à ces questions avec les textes officiels, dans la rubrique « Code de la route ».",
@@ -253,10 +254,37 @@ function llmFromEnv(env = process.env) {
  */
 function createNexusBrain({ store, llm, verifier = null, log = console, now = () => new Date() }) {
     let busy = false;
-    const absent = () => {
+    const isNight = () => {
         const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/Paris" }).formatToParts(now()).find((p) => p.type === "hour").value);
-        return h >= 1 && h < 5 ? REPLY_NIGHT : REPLY_LATER;
+        return h >= 1 && h < 5;
     };
+
+    /** Brouillon de Mistral pour le carnet d'apprentissage (question nettoyée, « à vérifier »). Le pilote ne le voit pas. */
+    async function draft(text) {
+        busy = true;
+        let answer;
+        try {
+            answer = await llm.chat([
+                { role: "system", content: systemPrompt() },
+                { role: "user", content: text },
+            ]);
+        } catch (e) {
+            log.warn("[Nexus] Mistral indisponible :", e.message);
+            return;
+        } finally {
+            busy = false;
+        }
+        try {
+            const entry = await store.recordNexusAnswer({
+                questionNorm: normalizeQuestion(sanitizeForNotebook(text)),
+                question: sanitizeForNotebook(text),
+                answer,
+            });
+            if (verifier && entry && entry.created) verifier.enqueue(entry.id);
+        } catch (e) {
+            log.warn("[Nexus] Carnet d'apprentissage indisponible :", e.message);
+        }
+    }
 
     return {
         get llmConfigured() {
@@ -264,10 +292,10 @@ function createNexusBrain({ store, llm, verifier = null, log = console, now = ()
         },
 
         /**
-         * @param {{question: string, driving?: boolean}} q
+         * @param {{question: string}} q
          * @returns {Promise<{source: string, reply: string, action: string}>}
          */
-        async ask({ question, driving = false }) {
+        async ask({ question }) {
             const text = String(question || "").slice(0, MAX_QUESTION);
             // 1. Urgence : toujours avant tout le reste, jamais Mistral, jamais gardée
             if (isEmergency(text)) return emergencyReply(text);
@@ -285,34 +313,11 @@ function createNexusBrain({ store, llm, verifier = null, log = console, now = ()
             // 3. Loi : jamais Mistral
             if (isLawQuestion(text)) return { source: "loi", reply: REPLY_LAW_UNKNOWN, action: "LAWYER" };
 
-            // 4. Mistral 7B, une question à la fois (le VPS n'a pas de carte graphique)
-            if (!llm || busy) return { source: "indisponible", reply: !llm ? absent() : REPLY_LATER, action: "CHAT" };
-            busy = true;
-            let reply;
-            try {
-                reply = await llm.chat([
-                    { role: "system", content: systemPrompt({ driving }) },
-                    { role: "user", content: text },
-                ], { maxTokens: driving ? 120 : 350 });
-            } catch (e) {
-                log.warn("[Nexus] Mistral indisponible :", e.message);
-                return { source: "indisponible", reply: absent(), action: "CHAT" };
-            } finally {
-                busy = false;
-            }
-
-            // Carnet d'apprentissage : la question nettoyée et la réponse, « à vérifier »
-            try {
-                const entry = await store.recordNexusAnswer({
-                    questionNorm: normalizeQuestion(sanitizeForNotebook(text)),
-                    question: sanitizeForNotebook(text),
-                    answer: reply,
-                });
-                if (verifier && entry && entry.created) verifier.enqueue(entry.id);
-            } catch (e) {
-                log.warn("[Nexus] Carnet d'apprentissage indisponible :", e.message);
-            }
-            return { source: "mistral", reply, action: "CHAT" };
+            // 4. Brouillon de Mistral, un à la fois (le VPS n'a pas de carte graphique), sans faire attendre le pilote
+            if (isNight()) return { source: "indisponible", reply: REPLY_NIGHT, action: "CHAT" };
+            if (!llm || busy) return { source: "indisponible", reply: REPLY_LATER, action: "CHAT" };
+            draft(text);
+            return { source: "a_verifier", reply: REPLY_UNVERIFIED, action: "CHAT" };
         },
 
         /** Vrai si Mistral est libre (l'agent vérificateur ne passe qu'à ce moment-là). */
@@ -335,6 +340,6 @@ function createNexusBrain({ store, llm, verifier = null, log = console, now = ()
 
 module.exports = {
     createNexusBrain, createLlmClient, llmFromEnv, isEmergency, isLawQuestion, normalizeQuestion,
-    sanitizeForNotebook, systemPrompt, bestLearnedMatch, motsDuSujet, VALIDATED, EMERGENCY_PATTERNS, REPLY_LATER, REPLY_NIGHT,
+    sanitizeForNotebook, systemPrompt, bestLearnedMatch, motsDuSujet, VALIDATED, EMERGENCY_PATTERNS, REPLY_LATER, REPLY_NIGHT, REPLY_UNVERIFIED,
     REPLY_EMERGENCY, REPLY_LAW_UNKNOWN,
 };

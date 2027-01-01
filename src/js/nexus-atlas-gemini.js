@@ -8,7 +8,7 @@ import { reponseArretes } from './arretes-fetes.js';
  *
  * 19/11/2026 : plus de Gemini (Google). Le nom « NexusAtlasGemini » est gardé pour ne rien casser
  * ailleurs. Cerveau mixte (nexus-brain-local.js) : Nexus Atlas répond d'abord (urgences, commandes,
- * Légifrance) ; sinon le serveur du VPS (réponses apprises, puis Mistral 7B, libre, sur le VPS).
+ * Légifrance) ; sinon le serveur du VPS (réponses validées seulement ; Mistral 7B y prépare des brouillons).
  * Jamais Mistral pour une urgence. Plus de copie des conversations dans Firestore.
  */
 
@@ -26,7 +26,7 @@ class NexusAtlasGemini {
     async ask(userText, opts = {}) {
         // Les commandes intégrées se chargent après ce module : on les reprend au moment de la question
         if (window.NexusAtlasEngine) this.brain = createNexusBrainLocal({ ...this.brainDeps(), localEngine: window.NexusAtlasEngine });
-        const result = await this.brain.ask(userText, { driving: window.isRiding === true, document: opts.document === true });
+        const result = await this.brain.ask(userText, { document: opts.document === true });
 
         // Idées d'amélioration repérées dans la question (analyse locale, sur le téléphone)
         if (!opts.document && result.source !== "urgence") {
@@ -52,11 +52,11 @@ class NexusAtlasGemini {
                 if (!window.LegalDatabase) await import('./legal-database.js');
                 return window.LegalDatabase || null;
             },
-            askServer: async ({ question, driving }) => {
+            askServer: async ({ question }) => {
                 const session = sovereignSession;
                 if (!session || !session.hasAccount()) throw new Error("Pas de session sur le serveur du VPS.");
                 // Le serveur laisse 120 s à son IA (nexus-brain.js)
-                return session.client.request("/nexus/ask", { method: "POST", body: { question, driving }, signal: AbortSignal.timeout(130000) });
+                return session.client.request("/nexus/ask", { method: "POST", body: { question }, signal: AbortSignal.timeout(130000) });
             },
         };
     }

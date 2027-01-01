@@ -10,7 +10,7 @@ const liste = document.getElementById("liste");
 const filtres = document.getElementById("filtres");
 let statut = "a_verifier";
 
-const LIBELLES = { a_verifier: "à vérifier", valide_auto: "validée par l'agent", valide: "validée", rejete_auto: "rejetée par l'agent", refuse: "refusée" };
+const LIBELLES = { a_verifier: "à vérifier", valide: "validée", rejete_auto: "rejetée par l'agent", refuse: "refusée" };
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);

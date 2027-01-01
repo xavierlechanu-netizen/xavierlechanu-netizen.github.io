@@ -130,8 +130,11 @@ function createSovereignApp(options = {}) {
         openProducts: options.paymentsOpenProducts || openProductsFromEnv(),
     });
 
-    // Nexus Atlas : réponses apprises, puis Mistral 7B sur le VPS (NEXUS_LLM_URL) ; jamais pour une urgence
-    const nexusBrain = createNexusBrain({ store, llm: options.nexusLlm !== undefined ? options.nexusLlm : llmFromEnv() });
+    // Nexus Atlas : réponses validées seulement ; Mistral 7B sur le VPS (NEXUS_LLM_URL) prépare des brouillons, relus avant d'être donnés
+    const nexusBrain = createNexusBrain({
+        store, llm: options.nexusLlm !== undefined ? options.nexusLlm : llmFromEnv(),
+        verifier: { enqueue: (id) => nexusVerifier.enqueue(id) }, // créé juste après : il a besoin du cerveau
+    });
     const nexusVerifier = createNexusVerifier({ store, brain: nexusBrain });
 
     // Espace garage et carnet d'entretien (garages.js). Codes d'accord : 3 erreurs → 7 minutes de verrou (garages.js).
@@ -366,7 +369,7 @@ if (require.main === module) {
     setInterval(refreshSms, 3600 * 1000).unref();
     setInterval(() => purgeSosMemory(), 3600 * 1000).unref();
     if (!nexusBrain.llmConfigured) {
-        console.warn("[SovereignCore] NEXUS_LLM_URL absente : Nexus Atlas répond « Réessayez plus tard » au lieu de Mistral.");
+        console.warn("[SovereignCore] NEXUS_LLM_URL absente : Mistral ne prépare aucun brouillon pour le carnet de Nexus Atlas.");
     }
     if (!vigilance.configured) {
         console.warn("[SovereignCore] METEO_FRANCE_API_KEY absente : la vigilance Météo-France répond « indisponible » (deploy/README.md, étape 9 bis).");

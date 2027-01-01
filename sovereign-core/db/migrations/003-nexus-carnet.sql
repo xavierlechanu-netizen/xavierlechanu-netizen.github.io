@@ -4,7 +4,7 @@
 -- Appliquée par le serveur à chaque démarrage (rejouable sans effet).
 -- Une ligne par question (nettoyée de toute donnée personnelle) à laquelle Mistral 7B a répondu.
 -- Statuts : a_verifier (par défaut), valide_auto (agent), valide (administrateur), rejete_auto (agent),
--- refuse (administrateur). Seules les réponses « valide » et « valide_auto » sont répétées par Nexus Atlas.
+-- refuse (administrateur). Seules les réponses « valide » sont données par Nexus Atlas (01/01/2027 ; valide_auto ne sert plus).
 -- Jamais de message d'urgence ni de question de loi ici (bloqués avant Mistral).
 -- ============================================================================
 
