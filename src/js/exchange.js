@@ -473,7 +473,7 @@ container.innerHTML = `
           <p id="listing-desc-${escapeHtml(listing.id)}" style="color:#99a; font-size:0.85rem; line-height:1.4; height:38px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; margin-bottom:12px;"></p>
           <div class="price-tag" style="display:flex; align-items:center; gap:8px;">
             ${isBvc ? `<i class="fa-brands fa-ethereum" style="color:#b700ff;"></i>` : `<i class="fa-solid fa-tag" style="color:#00f2ff;"></i>`}
-            <span>${priceLabel}</span>
+            <span>${escapeHtml(priceLabel)}</span>
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; color:#667; font-size:0.75rem; margin-bottom:15px; border-top:1px solid rgba(255,255,255,0.05); padding-top:8px;">
             <span><i class="fa-solid fa-user-circle"></i> <span id="listing-seller-${escapeHtml(listing.id)}"></span></span>

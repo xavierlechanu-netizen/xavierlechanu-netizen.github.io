@@ -3,6 +3,7 @@ import { registerAction } from './actionRegistry.js';
 import { HapticNav, NAV_MODES } from './haptic-navigation.js';
 import { signalerAuServeur, dangersAutour, pointsSouverains, policeInterdite, MESSAGE_POLICE_SUISSE } from './points.js';
 import { hazardLabel } from './points-core.js';
+import { escapeHtml } from './html-escape.js';
 import { routeColor } from './season-theme.js';
 import './ecrire-en-roulant.js';
 import { choisirEndroit } from './hazard-place.js';
@@ -232,7 +233,7 @@ function loadDangers(userGeohash) {
       
       const infoWindow = new google.maps.InfoWindow({
         content: `<div style="font-family:Inter,sans-serif; color:#000; font-size:13px; padding:4px;">
-          <strong>${type.icon} ${type.label}</strong><br>
+          <strong>${type.icon} ${escapeHtml(type.label)}</strong><br>
           Signalé par la communauté (Mode Démo)<br>
           <span style="color:#888; font-size:11px;">${formatAge({ toMillis: () => mock.time })}</span>
         </div>`
@@ -245,7 +246,7 @@ function loadDangers(userGeohash) {
         <div class="feed-item">
           <span class="feed-icon">${type.icon}</span>
           <div class="feed-body">
-            <span class="feed-label">${type.label}</span>
+            <span class="feed-label">${escapeHtml(type.label)}</span>
             <span class="feed-time">${timeAgo}</span>
           </div>
           <span class="feed-votes" title="2 confirmations">
@@ -297,7 +298,7 @@ function loadDangers(userGeohash) {
 
           const infoWindow = new google.maps.InfoWindow({
             content: `<div style="font-family:Inter,sans-serif; color:#000; font-size:13px; padding:4px;">
-              <strong>${type.icon} ${type.label}</strong><br>
+              <strong>${type.icon} ${escapeHtml(type.label)}</strong><br>
               Signalé par la communauté<br>
               <span style="color:#888; font-size:11px;">${formatAge(d.created_at)}</span>
             </div>`
@@ -311,7 +312,7 @@ function loadDangers(userGeohash) {
           <div class="feed-item">
             <span class="feed-icon">${type.icon}</span>
             <div class="feed-body">
-              <span class="feed-label">${type.label}</span>
+              <span class="feed-label">${escapeHtml(type.label)}</span>
               <span class="feed-time">${timeAgo}</span>
             </div>
             <span class="feed-votes" title="${d.confirmations || 0} confirmations">

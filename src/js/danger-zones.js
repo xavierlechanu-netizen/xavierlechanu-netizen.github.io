@@ -3,6 +3,7 @@ import { registerAction } from './actionRegistry.js';
 import { distanceMeters } from './geo-math.js';
 import { pointsSouverains, dangersAutour } from './points.js';
 import { hazardLabel } from './points-core.js';
+import { escapeHtml, safeId } from './html-escape.js';
 
 /**
  * ⚠️ DANGER ZONES v2.0 (Signalement Communautaire Temps Réel)
@@ -152,14 +153,14 @@ window.DangerZones = {
       marker.bindPopup(`
         <div style="font-family:'Inter',sans-serif; text-align:center; padding:5px;">
           <h4 style="margin:0 0 5px 0; color:${typeInfo.color}; font-size:1.1rem;">
-            ${typeInfo.icon} ${typeInfo.label}
+            ${typeInfo.icon} ${escapeHtml(typeInfo.label)}
           </h4>
           <p style="margin:0 0 8px 0; font-size:0.8rem; color:#aaa;">Signalé par la communauté</p>
           <div style="display:flex; gap:6px; justify-content:center;">
-            <button data-action="DangerZones.voteHazard('${hazard.id}', 'confirm')" style="background:#00ff88; color:#000; border:none; border-radius:6px; padding:4px 8px; font-size:0.75rem; font-weight:bold; cursor:pointer;">
+            <button data-action="DangerZones.voteHazard('${safeId(hazard.id)}', 'confirm')" style="background:#00ff88; color:#000; border:none; border-radius:6px; padding:4px 8px; font-size:0.75rem; font-weight:bold; cursor:pointer;">
               👍 Toujours là
             </button>
-            <button data-action="DangerZones.voteHazard('${hazard.id}', 'resolve')" style="background:#ff4d4d; color:#fff; border:none; border-radius:6px; padding:4px 8px; font-size:0.75rem; font-weight:bold; cursor:pointer;">
+            <button data-action="DangerZones.voteHazard('${safeId(hazard.id)}', 'resolve')" style="background:#ff4d4d; color:#fff; border:none; border-radius:6px; padding:4px 8px; font-size:0.75rem; font-weight:bold; cursor:pointer;">
               👎 Disparu
             </button>
           </div>
@@ -249,7 +250,7 @@ window.DangerZones = {
 toast.innerHTML = `
       <span style="font-size: 26px;">${typeInfo.icon}</span>
       <div>
-        <div style="font-weight: bold; color:${typeInfo.color}">${typeInfo.label}</div>
+        <div style="font-weight: bold; color:${typeInfo.color}">${escapeHtml(typeInfo.label)}</div>
         <div style="font-size: 11px; color: #aaa;">à ${distanceMeters.toFixed(0)} mètres</div>
       </div>
     `;

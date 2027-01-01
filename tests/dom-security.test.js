@@ -180,7 +180,9 @@ describe('DOMSecurity & Safe Event Delegator (OWASP ASVS v5.0.0-1.3.1 & 1.3.2)',
     click("localStorage.clear()");
     expect(localStorage.getItem('session')).toBe('garder');
     click("window.location.href='https://phishing.example/login'");
-    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('hors du site bloquée'));
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Redirection non prévue bloquée: https:'));
+    click(`location.href='blob:${location.origin}/x'`);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Redirection non prévue bloquée: blob:'));
     const openSpy = jest.spyOn(window, 'open').mockImplementation(() => null);
     click("window.open('https://phishing.example', '_blank')");
     expect(openSpy).not.toHaveBeenCalled();
@@ -195,6 +197,22 @@ describe('DOMSecurity & Safe Event Delegator (OWASP ASVS v5.0.0-1.3.1 & 1.3.2)',
     click("window.open('http://www.certificat-air.gouv.fr/', '_blank')");
     expect(openSpy).not.toHaveBeenCalled();
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Fonction du navigateur bloquée'));
+  });
+
+  test('Chaque page visée par un bouton du site est dans la liste des pages prévues', () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const src = path.join(__dirname, '../src');
+    const actions = [...fs.readdirSync(src), ...fs.readdirSync(path.join(src, 'js')).map((f) => `js/${f}`)]
+      .filter((f) => /\.(html|js)$/.test(f))
+      .flatMap((f) => fs.readFileSync(path.join(src, f), 'utf8').match(/(?<=data-action=")(?:window\.)?location(?:\.href)?\s*=[^"]+/g) || []);
+    expect(actions.length).toBeGreaterThan(0);
+    actions.forEach((action) => {
+      const b = document.createElement('button');
+      b.setAttribute('data-action', action);
+      document.body.appendChild(b);
+      b.click();
+    });
+    expect(errorSpy).not.toHaveBeenCalledWith(expect.stringContaining('bloquée'));
   });
 
   // Remplaçants des onkeyup / onchange / oninput / onerror (CSP stricte, 7/11/2026).
