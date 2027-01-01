@@ -39,14 +39,8 @@ export function isNativeFunction(fn) {
     }
 }
 
-export function isSameOriginUrl(url) {
-    try {
-        const parsed = new URL(url, window.location.href);
-        return parsed.protocol === window.location.protocol && parsed.origin === window.location.origin; // blob: a la même origine
-    } catch (e) {
-        return false;
-    }
-}
+// Pages qu'un bouton peut ouvrir (liste fermée : l'adresse écrite dans le bouton n'est jamais suivie)
+const BUTTON_PAGES = ['app.html', 'assureur.html', 'cgv.html', 'privacy.html', 'sources.html'];
 
 export function isTrustedExternalUrl(url) {
     try {
@@ -107,18 +101,17 @@ function executeSingleAction(actionStr, element, event) {
     const trimmed = actionStr.trim();
     if (!trimmed) return;
 
-    // 1. Navigation / Redirection : uniquement vers le site lui-même (audit 2026-11-07 : avant,
+    // 1. Navigation / Redirection : uniquement vers les pages prévues (audit 2026-11-07 : avant,
     // un texte piégé pouvait rediriger vers n'importe quel site, ex. une page de phishing)
     const navMatch = trimmed.match(/^(?:window\.)?location(?:\.href)?\s*=\s*['"]([^'"]+)['"]\s*;?$/);
     if (navMatch) {
-        const targetUrl = navMatch[1];
-        if (!isSameOriginUrl(targetUrl)) {
-            console.error(`[DOMSecurity] Redirection hors du site bloquée: ${targetUrl}`);
+        const page = BUTTON_PAGES.find((p) => p === navMatch[1]);
+        if (!page) {
+            console.error(`[DOMSecurity] Redirection non prévue bloquée: ${navMatch[1]}`);
             return;
         }
         if (element.tagName === 'A' && event) event.preventDefault();
-        const { pathname, search, hash } = new URL(targetUrl, window.location.href);
-        window.location.href = window.location.origin + pathname + search + hash;
+        window.location.href = page;
         return;
     }
 
