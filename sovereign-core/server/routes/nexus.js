@@ -29,7 +29,7 @@ module.exports = function createNexusRoutes({ store, nexusBrain, nexusVerifier, 
                 rejectTooManyAttempts(res, nexusLimit);
                 return;
             }
-            const out = await nexusBrain.ask({ question: body.question, driving: body.driving === true });
+            const out = await nexusBrain.ask({ question: body.question });
             res.statusCode = 200;
             res.end(JSON.stringify(out));
             return;

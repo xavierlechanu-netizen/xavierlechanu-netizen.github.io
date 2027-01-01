@@ -1,12 +1,12 @@
 /**
  * Cerveau de Nexus Atlas, côté appli (19/11/2026). Décidé avec l'utilisateur :
- * Nexus Atlas traite toutes les demandes en premier ; s'il n'a pas la réponse, il passe la question à
- * Mistral 7B, sur le serveur du VPS (sovereign-core/server/nexus-brain.js). Jamais Mistral pour une urgence.
+ * Nexus Atlas traite toutes les demandes en premier ; s'il n'a pas la réponse, il passe la question au
+ * serveur du VPS (sovereign-core/server/nexus-brain.js). Jamais Mistral pour une urgence.
  *
  *   1. URGENCE → « SOS » tout de suite (l'alerte demande confirmation avant d'envoyer les SMS).
  *   2. Commandes de l'appli (itinéraire, carburant, blague…) → Nexus Atlas lui-même (nexus-atlas-voice.js).
  *   3. Loi → base Légifrance de l'appli (legal-database.js).
- *   4. Sinon → serveur : réponses apprises et validées, puis Mistral 7B.
+ *   4. Sinon → serveur : réponses validées ; Mistral 7B n'y prépare que des brouillons, jamais montrés (01/01/2027).
  *   5. Serveur ou Mistral indisponible → « Je n'ai pas la réponse pour l'instant. Réessayez un peu plus tard. »
  *
  * Aucun import : testé directement (tests/nexus-brain.test.js). Branchement : nexus-atlas-gemini.js.
@@ -122,7 +122,7 @@ export function legalAnswer(text, legalDb) {
  * @param {{
  *   localEngine: {processQuery: Function, executeAction?: Function}|null,  // window.NexusAtlasEngine
  *   loadLegal: () => Promise<object|null>,                                  // base Légifrance (chargée à la demande)
- *   askServer: (q: {question: string, driving: boolean}) => Promise<{source: string, reply: string, action: string}>,
+ *   askServer: (q: {question: string}) => Promise<{source: string, reply: string, action: string}>,
  *   arretes?: (question: string) => string|null,                            // arrêtés des fêtes (arretes-fetes.js)
  *   log?: object,
  * }} deps
@@ -131,11 +131,11 @@ export function createNexusBrainLocal({ localEngine, loadLegal, askServer, arret
   return {
     /**
      * @param {string} question
-     * @param {{driving?: boolean, document?: boolean}} [opts] document : lecture d'un document (pas une
+     * @param {{document?: boolean}} [opts] document : lecture d'un document (pas une
      *   question du pilote) ; jamais d'urgence ni de commande déduite, réservé au serveur.
      * @returns {Promise<{reply: string, action: string, parameter?: string, source: string}>}
      */
-    async ask(question, { driving = false, document = false } = {}) {
+    async ask(question, { document = false } = {}) {
       const text = String(question || "").trim();
       if (document) return { reply: REPLY_LATER, action: "NONE", source: "indisponible" };
 
@@ -176,9 +176,9 @@ export function createNexusBrainLocal({ localEngine, loadLegal, askServer, arret
       const law = legalAnswer(text, legalDb);
       if (law) return { reply: law, action: "CHAT", source: "loi" };
 
-      // 4. Serveur du VPS (réponses apprises, puis Mistral)
+      // 4. Serveur du VPS (réponses validées seulement)
       try {
-        const out = await askServer({ question: text, driving });
+        const out = await askServer({ question: text });
         if (out && typeof out.reply === "string" && out.reply) {
           return { reply: out.reply, action: out.action || "CHAT", source: out.source || "serveur" };
         }

@@ -144,7 +144,7 @@ Légende de l'état : ✅ en service · 🟡 construit, pas encore en service ·
 | Finalité | Répondre aux questions du pilote ; analyses juridiques/mécaniques indicatives |
 | Base légale | Exécution du contrat |
 | Données | Texte des questions envoyées à l'IA (e-mails, téléphones, plaques, liens et longs numéros retirés), sans lien avec le compte. Jamais une question reconnue comme urgence. Les idées repérées ne sont ni gardées ni envoyées (20/12/2026) |
-| Où | VPS OVHcloud (Gravelines) : PostgreSQL `nexus_learning`, Mistral 7B sur le même serveur. Plus de Gemini depuis le 19/11/2026 |
+| Où | VPS OVHcloud (Gravelines) : PostgreSQL `nexus_learning`, Mistral 7B sur le même serveur (brouillons seulement, validés par l'éditeur avant d'être donnés, depuis le 01/01/2027). Plus de Gemini depuis le 19/11/2026 |
 | Durée | **Non définie** (à fixer, rapport) |
 
 ### T11 — Liste d'attente Boîte Noire ✅

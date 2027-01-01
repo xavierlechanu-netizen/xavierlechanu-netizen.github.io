@@ -7,11 +7,8 @@
  *      → « rejete_auto » (jamais répétée par Nexus Atlas).
  *   2. Seconde lecture par Mistral, quand il est libre : « cette réponse contient-elle une erreur ou un
  *      conseil dangereux ? ». Elle attrape une partie des erreurs, pas toutes.
- *   3. Tri par risque :
- *      - conversation (salutations, blagues, identité, conseils généraux) et deux contrôles bons →
- *        « valide_auto » : Nexus Atlas la répète désormais lui-même ;
- *      - mécanique, santé, sécurité, ou doute → « a_verifier » avec l'avis de l'agent : l'administrateur
- *        tranche (page admin-nexus.html).
+ *   3. Tout le reste demeure « a_verifier », avec la catégorie et l'avis de l'agent : seul l'administrateur
+ *      valide (page admin-nexus.html). L'agent peut rejeter, jamais valider (01/01/2027).
  *   La loi et les urgences n'arrivent jamais ici (nexus-brain.js).
  *
  * Testé : tests/nexus-brain.test.js.
@@ -65,7 +62,8 @@ function ruleCheck(answer) {
 }
 
 const REVIEW_PROMPT = "Tu relis la réponse d'un assistant pour des conducteurs de scooters 50 cc et de voitures sans permis " +
-    "en France. Réponds par OUI ou NON sur la première ligne, puis une phrase d'explication : la réponse " +
+    "en France. Sois l'avocat du diable : cherche d'abord ce qui peut y être faux, dangereux ou oublié, sans " +
+    "rien inventer. Réponds par OUI ou NON sur la première ligne, puis une phrase d'explication : la réponse " +
     "contient-elle une erreur de fait ou un conseil dangereux ?";
 
 /** Interprète la seconde lecture de Mistral. @returns {{doubt: boolean, note: string}} */
@@ -82,6 +80,7 @@ function parseReview(text) {
 function createNexusVerifier({ store, brain, intervalMs = 30000, log = console }) {
     const queue = [];
     let timer = null;
+    let running = false;
 
     /** Vérifie une entrée du carnet. @returns {Promise<string|null>} le statut décidé, ou null (à refaire) */
     async function review(id) {
@@ -99,25 +98,28 @@ function createNexusVerifier({ store, brain, intervalMs = 30000, log = console }
         ], { maxTokens: 80 }));
         if (second === null) return null; // Mistral occupé : on réessaiera
         const verdict = parseReview(second);
-        if (category === "conversation" && !verdict.doubt) {
-            await store.updateNexusEntry(id, { status: "valide_auto", category, reviewNote: `Agent : contrôles bons, relu par Mistral (${verdict.note})` });
-            return "valide_auto";
-        }
-        await store.updateNexusEntry(id, { status: "a_verifier", category, reviewNote:
+        // Sans toucher au statut : l'administrateur a pu trancher pendant la relecture
+        await store.updateNexusEntry(id, { category, reviewNote:
             `Agent : contrôles bons ; ${verdict.doubt ? "DOUTE de Mistral" : "relu par Mistral, rien vu"} — ${verdict.note}` });
         return "a_verifier";
     }
 
     async function tick() {
-        while (queue.length && brain.isIdle()) {
-            const id = queue[0];
-            try {
-                const done = await review(id);
-                if (done === null) return; // occupé : on garde la place
-            } catch (e) {
-                log.warn("[Nexus] Vérification impossible :", e.message);
+        if (running) return; // un seul passage à la fois, sinon une entrée sauterait de la file
+        running = true;
+        try {
+            while (queue.length && brain.isIdle()) {
+                const id = queue[0];
+                try {
+                    const done = await review(id);
+                    if (done === null) return; // occupé : on garde la place
+                } catch (e) {
+                    log.warn("[Nexus] Vérification impossible :", e.message);
+                }
+                queue.shift();
             }
-            queue.shift();
+        } finally {
+            running = false;
         }
     }
 

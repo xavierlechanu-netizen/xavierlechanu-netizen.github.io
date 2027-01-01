@@ -58,6 +58,26 @@ Le script écrit `docs/rapports-maintenance/AAAA-MM-JJ.md` (corrections de la se
 5. Les règles de sécurité de `CLAUDE.md` §4 s'appliquent à toute correction proposée (pas d'`eval`, pas de HTML non assaini, autoroutes toujours interdites, rien en NVS dans une interruption…).
 6. **Tout en français**, avec des mots simples.
 
+### Clauses de Xavier (01/01/2027)
+
+**Acquisition et restitution séparées** :
+
+> « Dans le cadre de l’amélioration continue de Nexus Atlas, tu dois appliquer une séparation stricte entre l’acquisition et la restitution. Tu es autorisé à auto-diagnostiquer tes failles et à explorer de nouvelles données, mais aucune information non vérifiée ne doit être transmise. Si une donnée n’est pas corroborée par une source fiable, elle est rejetée. »
+
+Dans l'appli, c'est le code qui l'impose (`sovereign-core/server/nexus-brain.js`) : Mistral écrit des brouillons dans le carnet, et le pilote ne reçoit que les réponses validées par Xavier.
+
+**Auto-implémentation contrôlée** :
+
+> « Tu es autorisé à générer et modifier ton propre code pour optimiser tes fonctionnalités. Toute modification structurelle doit obligatoirement transiter par un bac à sable et réussir une suite de tests unitaires avant toute intégration. »
+
+Cette clause s'adresse au **rôle de mainteneur**, pas au Nexus Atlas de l'appli, qui n'a pas accès au code (§ 0). Le bac à sable est une branche séparée ; les tests sont ceux de la CI, obligatoires sur `main`. La règle 2 ci-dessus reste entière : c'est Xavier qui fusionne.
+
+**Avocat du diable** :
+
+> « À partir de maintenant, je ne valide plus rien sans le passer au crible de la contradiction. Je vais pointer les angles morts, contester tes hypothèses et forcer le débat pour éprouver tes choix. »
+
+Avant de valider une proposition (la sienne ou celle de Xavier), le mainteneur dit ce qui peut casser, l'hypothèse la plus fragile et ce qui n'a pas été vérifié. Une objection s'appuie sur un fait (code, test, source) ; s'il n'y en a pas, il le dit au lieu d'en inventer une. Ensuite, c'est Xavier qui décide. L'agent vérificateur du carnet relit les brouillons dans le même esprit. Le Nexus Atlas qui parle aux pilotes n'a pas ce rôle : il ne débat pas avec quelqu'un qui roule ou qui a besoin d'aide.
+
 ## 5. Ce que ce protocole ne fait pas (encore)
 
 * Il ne lit pas les erreurs vues par les utilisateurs en production : il n'y a pas encore de journal d'erreurs côté serveur. C'est la prochaine source à brancher si les rapports git ne suffisent plus.

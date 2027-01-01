@@ -130,6 +130,17 @@ function fakeLlm(reply = "Vérifiez la bougie et le filtre à air. ⚠️ Je sui
   return { model: "mistral:7b", chat: jest.fn(async () => reply) };
 }
 
+// Midi, toujours : de 1 h à 5 h à Paris, Nexus Atlas donne une autre réponse (Mistral coupé)
+beforeAll(() => jest.useFakeTimers({ now: new Date("2027-01-01T12:00:00Z"),
+  doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] }));
+afterAll(() => jest.useRealTimers());
+
+/** Attend la fin du travail fait après la réponse au pilote (brouillon, puis agent vérificateur). */
+async function jusqua(condition) {
+  for (let i = 0; i < 200 && !(await condition()); i++) await new Promise((r) => setImmediate(r));
+  expect(await condition()).toBeTruthy();
+}
+
 describe("Urgences : jamais Mistral", () => {
   test("mêmes règles dans l'appli et sur le serveur", () => {
     expect(L.EMERGENCY_PATTERNS.map(String)).toEqual(B.EMERGENCY_PATTERNS.map(String));
@@ -192,13 +203,14 @@ describe("Serveur : réponses apprises, loi, Mistral, « réessayez plus tard »
     expect(llm.chat).not.toHaveBeenCalled();
   });
 
-  test("question nouvelle : Mistral répond avec la personnalité du serveur, gardée « à vérifier »", async () => {
+  test("question nouvelle : Mistral prépare un brouillon « à vérifier », le pilote ne le reçoit jamais", async () => {
     const store = createMemoryStore();
     const llm = fakeLlm();
     const verifier = { enqueue: jest.fn() };
     const brain = B.createNexusBrain({ store, llm, verifier });
     const r = await brain.ask({ question: "Mon scooter cale quand il fait froid, une idée ? Écrivez-moi à moi@exemple.fr" });
-    expect(r.source).toBe("mistral");
+    expect(r).toEqual({ source: "a_verifier", reply: B.REPLY_UNVERIFIED, action: "CHAT" });
+    await jusqua(() => verifier.enqueue.mock.calls.length);
     const [messages] = llm.chat.mock.calls[0];
     expect(messages[0].role).toBe("system");
     expect(messages[0].content).toMatch(/Nexus Atlas/);
@@ -209,19 +221,12 @@ describe("Serveur : réponses apprises, loi, Mistral, « réessayez plus tard »
     expect(verifier.enqueue).toHaveBeenCalledWith(entry.id);
   });
 
-  test("en roulant : réponse courte demandée à Mistral", async () => {
-    const llm = fakeLlm();
-    await B.createNexusBrain({ store: createMemoryStore(), llm }).ask({ question: "Une astuce pour la pluie ?", driving: true });
-    expect(llm.chat.mock.calls[0][0][0].content).toMatch(/UNE ou DEUX phrases/);
-    expect(llm.chat.mock.calls[0][1]).toEqual({ maxTokens: 120 });
-  });
-
   test("Mistral absent, en erreur ou occupé : « Réessayez un peu plus tard », jamais d'invention", async () => {
     const store = createMemoryStore();
     expect((await B.createNexusBrain({ store, llm: null, now: () => new Date("2026-12-06T12:00:00Z") }).ask({ question: "Une astuce ?" })).reply).toBe(B.REPLY_LATER);
     const broken = { chat: jest.fn(async () => { throw new Error("timeout"); }) };
     const quiet = { warn: () => {} };
-    expect((await B.createNexusBrain({ store, llm: broken, log: quiet, now: () => new Date("2026-12-06T12:00:00Z") }).ask({ question: "Une astuce ?" })).reply).toBe(B.REPLY_LATER);
+    expect((await B.createNexusBrain({ store, llm: broken, log: quiet, now: () => new Date("2026-12-06T12:00:00Z") }).ask({ question: "Une astuce ?" })).reply).toBe(B.REPLY_UNVERIFIED);
     // La nuit (1 h à 5 h à Paris, été comme hiver), Mistral est coupé exprès : le message le dit
     const nuit = { now: () => new Date("2026-12-06T02:00:00Z") };
     const nuitEte = { now: () => new Date("2026-07-06T00:30:00Z") };
@@ -237,7 +242,19 @@ describe("Serveur : réponses apprises, loi, Mistral, « réessayez plus tard »
     await new Promise((r) => setImmediate(r));
     expect(await brain.ask({ question: "Seconde question ?" })).toMatchObject({ source: "indisponible", reply: B.REPLY_LATER });
     release();
-    expect((await first).source).toBe("mistral");
+    expect((await first).source).toBe("a_verifier");
+    await jusqua(() => brain.isIdle());
+  });
+
+  test("réponse non validée par l'administrateur : jamais redite, quel que soit son statut", async () => {
+    const store = createMemoryStore();
+    const question = "Comment nettoyer le filtre à air ?";
+    const { id } = await store.recordNexusAnswer({ questionNorm: B.normalizeQuestion(question), question, answer: "Au karcher." });
+    for (const status of ["a_verifier", "valide_auto", "rejete_auto", "refuse"]) {
+      await store.updateNexusEntry(id, { status });
+      const r = await B.createNexusBrain({ store, llm: fakeLlm() }).ask({ question });
+      expect(r).toMatchObject({ source: "a_verifier", reply: B.REPLY_UNVERIFIED });
+    }
   });
 
   test("réponse validée : Nexus Atlas la redit lui-même, sans Mistral, même formulée un peu autrement", async () => {
@@ -246,7 +263,8 @@ describe("Serveur : réponses apprises, loi, Mistral, « réessayez plus tard »
       question: "Comment bien entretenir la chaîne de mon scooter ?", answer: "Nettoyez-la puis graissez-la tous les 500 km." });
     const llm = fakeLlm();
     const brain = B.createNexusBrain({ store, llm });
-    expect((await brain.ask({ question: "Comment bien entretenir la chaîne de mon scooter ?" })).source).toBe("mistral"); // pas encore validée
+    expect((await brain.ask({ question: "Comment bien entretenir la chaîne de mon scooter ?" })).source).toBe("a_verifier"); // pas encore validée
+    await jusqua(() => brain.isIdle());
     await store.updateNexusEntry(id, { status: "valide", reviewedBy: "admin" });
     llm.chat.mockClear();
     expect(await brain.ask({ question: "comment bien entretenir la chaine de mon scooter" })).toMatchObject({ source: "appris" });
@@ -267,7 +285,7 @@ describe("Agent vérificateur", () => {
     expect(V.ruleCheck("Bonjour ! Bonne route.").ok).toBe(true);
   });
 
-  test("tri : conversation sûre → validée seule ; mécanique → à vous ; erreur → rejetée ; Mistral occupé → plus tard", async () => {
+  test("tri : même une conversation sûre attend votre accord ; mécanique → à vous ; erreur → rejetée ; Mistral occupé → plus tard", async () => {
     const store = createMemoryStore();
     let second = "NON\nRien à signaler.";
     const brain = { isIdle: () => true, withLlm: jest.fn(async (fn) => fn({ chat: async () => second })) };
@@ -275,7 +293,8 @@ describe("Agent vérificateur", () => {
     const add = async (q, a) => (await store.recordNexusAnswer({ questionNorm: B.normalizeQuestion(q), question: q, answer: a })).id;
 
     const blague = await add("Raconte une blague", "Pourquoi les motards sourient ? Parce qu'ils ont la tête dans le vent !");
-    expect(await verifier.review(blague)).toBe("valide_auto");
+    expect(await verifier.review(blague)).toBe("a_verifier");
+    expect((await store.getNexusEntry(blague)).category).toBe("conversation");
 
     const meca = await add("Mon frein arrière grince", "Vérifiez les plaquettes. ⚠️ Faites valider par un garagiste.");
     expect(await verifier.review(meca)).toBe("a_verifier");
@@ -293,6 +312,17 @@ describe("Agent vérificateur", () => {
     const occupe = V.createNexusVerifier({ store, brain: { isIdle: () => false, withLlm: async () => null } });
     const enAttente = await add("Une astuce pour l'hiver ?", "Rangez le scooter à l'abri.");
     expect(await occupe.review(enAttente)).toBeNull();
+  });
+
+  test("votre décision prise pendant la relecture de l'agent n'est pas effacée", async () => {
+    const store = createMemoryStore();
+    const { id } = await store.recordNexusAnswer({ questionNorm: "raconte une blague", question: "Raconte une blague", answer: "x" });
+    const brain = { isIdle: () => true, withLlm: async (fn) => {
+      await store.updateNexusEntry(id, { status: "valide", reviewedBy: "admin" });
+      return fn({ chat: async () => "NON" });
+    } };
+    await V.createNexusVerifier({ store, brain }).review(id);
+    expect((await store.getNexusEntry(id)).status).toBe("valide");
   });
 
   test("une salutation ne fait pas passer une vraie question sans votre relecture", async () => {
@@ -333,8 +363,10 @@ describe("Routes du serveur", () => {
     expect((await call(app, "POST", "/api/v1/nexus/ask", { body: { question: "je suis tombé" }, token: pilote })).body)
       .toMatchObject({ source: "urgence", action: "SOS" });
     const ok = await call(app, "POST", "/api/v1/nexus/ask", { body: { question: "Comment monter une côte raide ?" }, token: pilote });
-    expect(ok.body).toMatchObject({ source: "mistral", reply: "Gardez de l'élan avant la côte." });
-    expect(llm.chat).toHaveBeenCalledTimes(1);
+    expect(ok.body).toMatchObject({ source: "a_verifier", reply: B.REPLY_UNVERIFIED });
+    // Brouillon, puis seconde lecture : l'agent vérificateur est bien branché sur le serveur
+    await jusqua(async () => (await store.listNexusNotebook({}))[0]?.reviewNote);
+    expect(llm.chat).toHaveBeenCalledTimes(2);
 
     expect((await call(app, "GET", "/api/v1/admin/nexus/carnet", { token: pilote })).status).toBe(403);
     const carnet = await call(app, "GET", "/api/v1/admin/nexus/carnet?status=a_verifier", { token: admin });
@@ -348,7 +380,13 @@ describe("Routes du serveur", () => {
     // Désormais Nexus Atlas répond lui-même, sans Mistral
     const appris = await call(app, "POST", "/api/v1/nexus/ask", { body: { question: "Comment monter une côte raide ?" }, token: pilote });
     expect(appris.body).toMatchObject({ source: "appris", reply: "Prenez de l'élan et rétrogradez avant la côte." });
-    expect(llm.chat).toHaveBeenCalledTimes(1);
+    expect(llm.chat).toHaveBeenCalledTimes(2);
+
+    // Une erreur connue est rejetée par l'agent, et le pilote ne l'a jamais vue
+    llm.chat.mockResolvedValue("Vous pouvez prendre l'autoroute.");
+    const mer = await call(app, "POST", "/api/v1/nexus/ask", { body: { question: "Quel chemin pour aller voir la mer ?" }, token: pilote });
+    expect(mer.body.reply).toBe(B.REPLY_UNVERIFIED);
+    await jusqua(async () => (await store.listNexusNotebook({ status: "rejete_auto" })).length === 1);
 
     const actions = (await store.listAudit({ limit: 50 })).map((e) => e.action);
     expect(actions).toEqual(expect.arrayContaining(["admin.nexus_read", "admin.nexus_review"]));
@@ -443,12 +481,10 @@ describe("Branchements", () => {
 
 test("Nexus n'affirme jamais qu'une chose a marché sans pouvoir le voir (leçon du SOS, 30/11/2026)", () => {
   const { systemPrompt } = require("../sovereign-core/server/nexus-brain");
-  for (const driving of [true, false]) {
-    const p = systemPrompt({ driving });
-    expect(p).toMatch(/N'affirme JAMAIS qu'une chose a marché/);
-    expect(p).toMatch(/alerte SOS envoyée/);
-    expect(p).toMatch(/je ne peux pas\s+le vérifier/);
-  }
+  const p = systemPrompt();
+  expect(p).toMatch(/N'affirme JAMAIS qu'une chose a marché/);
+  expect(p).toMatch(/alerte SOS envoyée/);
+  expect(p).toMatch(/je ne peux pas\s+le vérifier/);
 });
 
 test.each([
