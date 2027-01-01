@@ -41,7 +41,8 @@ export function isNativeFunction(fn) {
 
 export function isSameOriginUrl(url) {
     try {
-        return new URL(url, window.location.href).origin === window.location.origin;
+        const parsed = new URL(url, window.location.href);
+        return parsed.protocol === window.location.protocol && parsed.origin === window.location.origin; // blob: a la même origine
     } catch (e) {
         return false;
     }
@@ -116,7 +117,8 @@ function executeSingleAction(actionStr, element, event) {
             return;
         }
         if (element.tagName === 'A' && event) event.preventDefault();
-        window.location.href = targetUrl;
+        const { pathname, search, hash } = new URL(targetUrl, window.location.href);
+        window.location.href = window.location.origin + pathname + search + hash;
         return;
     }
 

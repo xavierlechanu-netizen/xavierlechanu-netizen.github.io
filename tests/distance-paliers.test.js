@@ -58,6 +58,11 @@ test("garage : reprend le véhicule du profil tant que rien d'autre n'est saisi"
     G.updateVehicle();
     G.loadData();
     expect(G.getModel()).toBe("Mon Jog bleu");
+
+    // Texte piégé : il reste dans les champs, il ne devient jamais un bouton (01/01/2027)
+    G.data.model = G.data.initialKm = '"><button data-action="logout()">x</button>';
+    G.renderUI();
+    expect(document.querySelector('[data-action="logout()"]')).toBeNull();
 });
 
 // 27/12/2026 : l'huile et les entretiens faits soi-même manquaient ; les kilométrages affichés n'avaient aucune source

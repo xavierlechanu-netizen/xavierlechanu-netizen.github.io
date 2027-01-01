@@ -219,13 +219,13 @@ overlay.innerHTML = `
                 <div style="display: flex; gap: 10px; margin-bottom: 15px;">
                     <div style="flex: 1;">
                         <label for="garage-model" style="font-size: 0.8rem; color: #777;">Modèle du scooter</label>
-                        <input type="text" id="garage-model" value="${escapeHtml(this.getModel())}" style="width: 100%; background: #222; border: 1px solid #444; color: #fff; padding: 10px; border-radius: 10px; box-sizing: border-box; margin-top: 5px; outline: none;">
+                        <input type="text" id="garage-model" style="width: 100%; background: #222; border: 1px solid #444; color: #fff; padding: 10px; border-radius: 10px; box-sizing: border-box; margin-top: 5px; outline: none;">
                     </div>
                 </div>
                 <div style="display: flex; gap: 10px; margin-bottom: 15px;">
                     <div style="flex: 1;">
                         <label for="garage-initial-km" style="font-size: 0.8rem; color: #777;">Kilométrage initial (compteur)</label>
-                        <input type="number" id="garage-initial-km" value="${this.data.initialKm}" style="width: 100%; background: #222; border: 1px solid #444; color: #fff; padding: 10px; border-radius: 10px; box-sizing: border-box; margin-top: 5px; outline: none;">
+                        <input type="number" id="garage-initial-km" style="width: 100%; background: #222; border: 1px solid #444; color: #fff; padding: 10px; border-radius: 10px; box-sizing: border-box; margin-top: 5px; outline: none;">
                     </div>
                 </div>
                 <button data-action="VirtualGarage.updateVehicle()" style="width: 100%; background: #00d2ff; color: #000; font-weight: bold; padding: 12px; border: none; border-radius: 10px; cursor: pointer;">
@@ -251,6 +251,9 @@ overlay.innerHTML = `
                 ${logsHTML}
             </div>
         `;
+    // Valeurs posées hors du HTML : un texte saisi n'y est jamais lu comme une balise
+    document.getElementById("garage-model").value = this.getModel();
+    document.getElementById("garage-initial-km").value = this.data.initialKm;
   },
 };
 

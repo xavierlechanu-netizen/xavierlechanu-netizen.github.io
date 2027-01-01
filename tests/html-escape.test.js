@@ -91,10 +91,10 @@ describe("safeId, safeNumber, safeImageUrl", () => {
 const COMMUNITY_SCREENS = [
   "garage-market.js", "pit-stops.js", "sos-community.js", "social-radar.js",
   "radar-social.js", "leaderboard.js", "cortege-mode.js", "exchange.js",
-  "community-gas.js", "garage.js",
+  "community-gas.js", "garage.js", "danger-zones.js", "radar-danger.js",
 ];
-// Champs écrits par les membres (titre, texte, pseudo…)
-const MEMBER_FIELD = /\$\{[A-Za-z_]+\.(name|desc|description|author|authorName|username|title|text|body|seller|vehicle|category|type|photoUrl)\b[^}]*\}/;
+// Champs écrits par les membres (titre, texte, pseudo, nom du danger…)
+const MEMBER_FIELD = /\$\{[A-Za-z_]+\.(name|label|desc|description|author|authorName|username|title|text|body|seller|vehicle|category|type|photoUrl)\b[^}]*\}/;
 
 describe("Écrans communautaires : aucun champ de membre mis tel quel dans du HTML", () => {
   test.each(COMMUNITY_SCREENS)("%s", (file) => {

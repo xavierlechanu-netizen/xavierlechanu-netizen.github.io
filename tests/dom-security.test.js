@@ -181,6 +181,8 @@ describe('DOMSecurity & Safe Event Delegator (OWASP ASVS v5.0.0-1.3.1 & 1.3.2)',
     expect(localStorage.getItem('session')).toBe('garder');
     click("window.location.href='https://phishing.example/login'");
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('hors du site bloquée'));
+    click(`location.href='blob:${location.origin}/x'`);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('hors du site bloquée: blob:'));
     const openSpy = jest.spyOn(window, 'open').mockImplementation(() => null);
     click("window.open('https://phishing.example', '_blank')");
     expect(openSpy).not.toHaveBeenCalled();

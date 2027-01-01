@@ -182,30 +182,6 @@ if (typeof window.SocialRadarManager === "undefined") {
   // Retiré le 7/11/2026 : ajoutait des pilotes fictifs quand aucun vrai pilote n'était en ligne.
 }
 
-    spawnGhost(lat, lng, name, vehicle) {
-      if (typeof L === "undefined" || typeof map === "undefined" || !map) return;
-
-      const ghostIcon = L.divIcon({
-        html: `<div style="text-align:center;">
-                 <i class="fa-solid fa-motorcycle" style="color: rgba(0, 242, 255, 0.7); font-size: 22px; filter: drop-shadow(0 0 10px #00f2ff);"></i>
-                 <div style="background:rgba(6,9,19,0.85); border:1px solid rgba(0,242,255,0.5); color:#00f2ff; font-size:10px; padding:2px 6px; border-radius:8px; white-space:nowrap; margin-top:2px;">${name}</div>
-               </div>`,
-        className: "ghost-marker",
-        iconSize: [40, 40],
-        iconAnchor: [20, 20],
-      });
-
-      const marker = L.marker([lat, lng], { icon: ghostIcon }).addTo(map);
-      marker.bindPopup(`
-        <div style="color:#fff; font-family:'Inter',sans-serif; text-align:center;">
-          <strong style="color:#00f2ff; font-size:1rem;">${name}</strong><br>
-          <span style="color:#aaa; font-size:0.8rem;">Véhicule : ${vehicle}</span><br>
-          <span style="color:#00ff88; font-size:0.75rem;"><i class="fa-solid fa-bolt"></i> Membre Actif</span>
-        </div>
-      `);
-      this.ghostMarkers.push(marker);
-    }
-
     updateGhostPositions() {
   // Retiré le 7/11/2026 : déplaçait les pilotes fictifs. Plus rien à animer.
 }

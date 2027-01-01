@@ -131,42 +131,6 @@ class NexusAtlasAI {
   async callGeminiAPI() {
     return "L'examen de Nexus Atlas est bientôt disponible : il revient sous forme de quiz. Retourne à la base en attendant !";
   }
-
-  handleGeminiParsed(rawText) {
-    if (rawText.includes('```json')) {
-      rawText = rawText.replace(/```json\s*/g, '').replace(/```\s*/g, '');
-    }
-
-    try {
-      const parsed = JSON.parse(rawText.trim());
-
-      if (parsed.score_update > 0) {
-        this.score += parsed.score_update;
-      }
-
-      let responseTxt = parsed.reply;
-
-      if (parsed.score_update > 0) {
-        responseTxt += `<br><span class="score-update">+${parsed.score_update} Point (Score: ${this.score})</span>`;
-      }
-
-      if (parsed.is_finished) {
-        this.state = "RESULT";
-        setTimeout(() => finalizeExam(this.score, Math.max(3, this.score)), 3000);
-        responseTxt += `<br><br><em>Analyse des résultats en cours...</em>`;
-      }
-
-      if (window.nexusVoiceEnabled) {
-        speakText(parsed.reply.replace(/<[^>]*>/g, ''));
-      }
-
-      return responseTxt;
-
-    } catch (parseError) {
-      console.error("[Nexus Atlas] Erreur parsing JSON Gemini :", rawText);
-      return "Erreur d'analyse. Mais continuons — reformule ta réponse !";
-    }
-  }
 }
 
 // -------------------------------------------------------------
